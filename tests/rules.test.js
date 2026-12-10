@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newMatch,step,idle,parseInput,RULES} from '../game/src/rules.js';
 import {moveCircle,rayBox} from '../engine/src/geometry.js';
+import {findRoute} from '../game/src/navigation.js';
 import {botInput} from '../game/src/bot.js';
 import {BLOCKS,BOUNDS} from '../game/src/arena.js';
 const live=()=>{const s=newMatch();s.phase='live';return s;};
@@ -16,8 +17,8 @@ test('ray slab and movement wall bounds',()=>{
 test('head hit consumes ammo and enforces cadence',()=>{
  const s=live();s.players.alpha.x=-5;s.players.bravo.x=5;
  const i={...idle(Math.PI/2),fire:true};step(s,{alpha:i});
- assert.equal(s.players.bravo.hp,60);assert.equal(s.players.alpha.ammo,5);
- step(s,{alpha:i});assert.equal(s.players.alpha.ammo,5);
+ assert.equal(s.players.bravo.hp,60);assert.equal(s.players.alpha.ammo,11);
+ step(s,{alpha:i});assert.equal(s.players.alpha.ammo,11);
 });
 test('walls occlude shots',()=>{
  const s=live();s.players.alpha.x=-12;s.players.alpha.z=-5;s.players.bravo.x=-4;s.players.bravo.z=-5;
@@ -27,7 +28,7 @@ test('reload refills only after delay',()=>{
  const s=live(),p=s.players.alpha;p.ammo=2;
  step(s,{alpha:{...idle(),reload:true}});
  for(let i=0;i<30;i++)step(s);assert.equal(p.ammo,2);
- for(let i=0;i<60;i++)step(s);assert.equal(p.ammo,6);
+ for(let i=0;i<70;i++)step(s);assert.equal(p.ammo,12);
 });
 test('contested relay does not progress; sole capture wins',()=>{
  const s=live();s.time=40;s.players.alpha.x=-1;s.players.bravo.x=1;
@@ -56,4 +57,48 @@ test('countdown locks motion and resets round state',()=>{
 test('training bot can finish a round against an idle operator',()=>{
  const s=live();for(let i=0;i<3601&&s.phase==='live';i++)step(s,{alpha:idle(s.players.alpha.yaw),bravo:botInput(s)});
  assert.equal(s.score.bravo,1);
+});
+
+test('movement accelerates, decelerates and crouch reduces speed',()=>{
+ const s=live(),p=s.players.alpha;p.x=-17;p.z=-5;
+ const i={...idle(0),moveZ:1};
+ step(s,{alpha:i});assert.ok(p.vz>0&&p.vz<4.7);
+ for(let n=0;n<40;n++)step(s,{alpha:i});assert.ok(p.vz>4);
+ for(let n=0;n<40;n++)step(s,{alpha:{...i,crouch:true}});assert.ok(p.crouch>.9&&p.vz<2.6);
+ for(let n=0;n<40;n++)step(s,{alpha:idle()});assert.ok(Math.abs(p.vz)<.1);
+});
+test('jump rises, lands and cannot repeat while held',()=>{
+ const s=live(),p=s.players.alpha;
+ step(s,{alpha:{...idle(),jump:true}});assert.ok(p.y>0);
+ let peak=p.y;for(let n=0;n<110;n++){step(s,{alpha:{...idle(),jump:true}});peak=Math.max(peak,p.y);}
+ assert.ok(peak>.7);assert.equal(p.y,0);
+});
+test('loadout selection, weapon swap and magazine persistence',()=>{
+ const s=newMatch();step(s,{alpha:{...idle(),loadout:'breaker'}});
+ assert.equal(s.players.alpha.weapon,'breaker');assert.equal(s.players.alpha.ammo,4);s.phase='live';
+ const p=s.players.alpha;p.ammo=2;step(s,{alpha:{...idle(),slot:2}});assert.equal(p.weapon,'pistol');assert.equal(p.ammo,8);
+ step(s,{alpha:{...idle(),slot:1}});assert.equal(p.weapon,'breaker');assert.equal(p.ammo,2);
+});
+test('pulse gives coarse sector and has a cooldown',()=>{
+ const s=live(),p=s.players.alpha;p.x=-5;s.players.bravo.x=5;
+ step(s,{alpha:{...idle(),pulse:true}});
+ const e=s.events.find(e=>e.type==='pulse');assert.equal(e.sector,2);assert.equal(p.pulse,14);
+ step(s);step(s,{alpha:{...idle(),pulse:true}});assert.equal(s.events.filter(e=>e.type==='pulse').length,1);
+});
+test('recoil increases after fire and recovers',()=>{
+ const s=live(),p=s.players.alpha;
+ step(s,{alpha:{...idle(),fire:true}});assert.ok(p.recoil>0);
+ for(let i=0;i<60;i++)step(s);assert.equal(p.recoil,0);
+});
+
+test('descending player lands on a service platform',()=>{
+ const s=live(),p=s.players.alpha;
+ p.x=-1.7;p.z=12.9;p.y=1.25;p.vy=-1;
+ for(let i=0;i<60;i++)step(s);assert.ok(Math.abs(p.y-.72)<.001);assert.equal(p.vy,0);
+});
+test('bot navigation builds a clear route to relay from either spawn',()=>{
+ const s=newMatch();for(const id of ['alpha','bravo']){
+  const route=findRoute(s.players[id],{x:0,z:0});
+  assert.ok(route.length>3);assert.ok(Math.hypot(route.at(-1).x,route.at(-1).z)<1.5);
+ }
 });
