@@ -183,7 +183,7 @@ export class ArenaView{
   const grad=c.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#1c3038');grad.addColorStop(.42,'#526e72');grad.addColorStop(.68,'#9baba2');grad.addColorStop(1,'#66716b');
   c.fillStyle=grad;c.fillRect(0,0,1024,512);
   for(let i=0;i<22;i++){
-   const x=(i*173)%1024,y=80+(i*29)%200,r=80+(i*31)%120;
+   const x=210+(i*173)%604,y=80+(i*29)%200,r=80+(i*31)%120;
    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(215,218,191,.13)');g.addColorStop(1,'rgba(215,218,191,0)');
    c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
   }
@@ -232,7 +232,7 @@ export class ArenaView{
   for(const w of Object.values(this.weapons))w.root.setEnabled(false);
   for(const a of Object.values(this.actors))a.root.setEnabled(false);
   this.camera.fov=this.baseFov;
-  this.camera.position.set(-17+Math.sin(t*.14)*1.8,8.2,-11+Math.cos(t*.11)*1.8);
+  this.camera.position.set(-17+Math.sin(t*.14)*1.8,7.3,-11+Math.cos(t*.11)*1.8);
   this.camera.setTarget(new this.B.Vector3(2,3.3,1));
   this.materials.relay.emissiveColor=this.color('#835422').scale(.75+.25*Math.sin(t*2));
   this.relayLight.intensity=3;

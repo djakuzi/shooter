@@ -52,9 +52,14 @@ try{
  await b.waitForFunction(()=>document.querySelector('#outgoing').value.length>100,{},{timeout:60000});
  await a.locator('#incoming').fill(await b.locator('#outgoing').inputValue());await a.locator('#signal-action').click();
  await a.locator('#hud:not([hidden])').waitFor({timeout:30000});await b.locator('#hud:not([hidden])').waitFor({timeout:30000});
- await b.waitForFunction(()=>document.querySelector('#network').textContent.startsWith('P2P / GUEST'),{},{timeout:30000});
+ await b.waitForFunction(()=>document.querySelector('#network').textContent.startsWith('P2P / GUEST'),{},{timeout:60000});
+ await b.locator('#resume:not([hidden])').waitFor({timeout:30000});
+ assert.equal(await b.locator('#pause-title').textContent(),'Engage.');
  assert.ok((await a.locator('#network').textContent()).startsWith('P2P / HOST'));
  await b.screenshot({path:'/tmp/dead-relay-peer.png'});
+ await b.locator('#resume').click();
+ await b.waitForFunction(()=>document.pointerLockElement===document.querySelector('#arena'),{},{timeout:45000});
+ await b.evaluate(()=>document.exitPointerLock());await b.locator('#pause:not([hidden])').waitFor();
  // Both remote operators cannot hold OS pointer lock in one headless browser.
  // Emulate readiness only; the training path above exercises real pointer lock.
  for(const p of [a,b])await p.evaluate(()=>{
