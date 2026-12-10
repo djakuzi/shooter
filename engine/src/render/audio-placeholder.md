@@ -1,0 +1,1 @@
+Rendering owns geometry and effects; audio lives in apps/client/src/core/audio.js. All current 3D assets are original procedural meshes; no external model license or remote asset download is required.
