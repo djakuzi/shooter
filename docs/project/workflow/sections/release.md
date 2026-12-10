@@ -8,3 +8,5 @@
 CI browser smoke runs Chromium against two isolated local contexts (host candidates only), including actual training pointer lock and a synthetic dual-readiness test. This is not a two-device / internet NAT verification.
 
 The Deploy game workflow uploads a playable static archive before Pages configuration. If configure-pages reports Not Found, the archive remains available in the Actions run. Select GitHub Actions as the Pages source, then rerun the deployment; a successful archive alone does not mean Pages is live.
+
+For v0.2: Chromium UI smoke covers actual pointer lock, movement, ADS, pulse, swap, fire/reload, two local WebRTC contexts and disconnect. Separate cross-browser harness exercises Chromium ↔ Firefox transport with local ICE only. It does not certify Firefox 3D rendering or real-network traversal. Low quality is used for simultaneous software-rendered clients; training screenshots use Medium. Review actual artifacts; do not infer FPS from CI.
