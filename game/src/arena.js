@@ -1,5 +1,5 @@
 export const BOUNDS=Object.freeze({x:22,z:17});
-export const SPAWNS=Object.freeze([{x:-17,z:0,yaw:Math.PI/2},{x:17,z:0,yaw:-Math.PI/2}]);
+export const SPAWNS=Object.freeze([{x:-17,z:0,yaw:Math.PI/2-.48},{x:17,z:0,yaw:-Math.PI/2-.48}]);
 export const RELAY=Object.freeze({x:0,z:0,r:3.3});
 const pair=(x,z,w,d,h,kind)=>[{x,z,w,d,h,kind},{x:-x,z:-z,w,d,h,kind}];
 export const BLOCKS=Object.freeze([
