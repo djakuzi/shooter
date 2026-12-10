@@ -1,3 +1,5 @@
+import {makeMaterials} from './materials.js';
+import {buildModels} from './models.js';
 // Babylon is injected by the browser entry. This layer consumes geometry and snapshots only.
 export class ArenaView{
  constructor(B,canvas,arena){
@@ -8,72 +10,73 @@ export class ArenaView{
   scene.clearColor=new B.Color4(.17,.23,.22,1);
   scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new B.Color3(.15,.20,.18);
   this.camera=new B.FreeCamera('operator',new B.Vector3(-18,8,-11),scene);
-  this.camera.minZ=.04;this.camera.maxZ=120;this.camera.fov=1.16;this.camera.inputs.clear();
+  this.camera.minZ=.025;this.camera.maxZ=120;this.baseFov=1.16;this.camera.fov=this.baseFov;this.camera.inputs.clear();
   const ambient=new B.HemisphericLight('sky',new B.Vector3(.2,1,-.3),scene);
-  ambient.intensity=.78;ambient.diffuse=new B.Color3(.76,.88,.81);ambient.groundColor=new B.Color3(.24,.17,.12);
+  ambient.intensity=.85;ambient.diffuse=new B.Color3(.77,.89,1);ambient.groundColor=new B.Color3(.31,.24,.18);
   const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.38),scene);
-  sun.position=new B.Vector3(18,30,-15);sun.intensity=1.65;sun.diffuse=new B.Color3(1,.86,.66);
-  this.shadow=new B.ShadowGenerator(1024,sun);this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.003;this.shadow.normalBias=.065;
-  this.materials={};
-  this.mat('concrete','#777e72');this.mat('steel','#34463d');this.mat('dark','#252e29');this.mat('rust','#76523a');
-  this.mat('trim','#a9a58c');this.mat('paint','#c3ae78');this.mat('black','#161b19');this.mat('amber','#d9a64c','#bc761d');
-  this.mat('alpha','#9fbca0');this.mat('bravo','#a94e37');this.mat('visor','#cbbd91','#5e502e');
-  this.mat('relay','#5d4c32','#5c421f');this.mat('flash','#ffe7a2','#ffb54d');
+  sun.position=new B.Vector3(18,30,-15);sun.intensity=2.1;sun.diffuse=new B.Color3(1,.88,.73);
+  this.shadow=new B.ShadowGenerator(1024,sun);this.sun=sun;this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.003;this.shadow.normalBias=.065;
+  this.materials=makeMaterials(B,scene);
   this.floor();
   for(const [i,b] of arena.blocks.entries())this.block(b,i);
-  this.details();this.signage();this.makeRelay();
-  this.actors={};this.traces=[];this.recoil=0;
-  this.weapon=this.makeWeapon();
+  this.details();this.signage();this.makeRelay();this.landmarks();
+  this.batchStatic();
+  this.actors={};this.traces=[];this.recoil=0;this.flash=0;
+  this.models=buildModels(B,scene,this.materials);
+  this.weapons=Object.fromEntries(['carbine','breaker','pistol'].map(type=>[type,this.models.viewWeapon(type,this.camera)]));
+  this.weaponType='carbine';this.ads=0;this.sway=0;this.pipeline=null;
+  this.quality('medium');
   this.resize=()=>this.engine.resize();window.addEventListener('resize',this.resize);
  }
  color(hex){return this.B.Color3.FromHexString(hex);}
- mat(name,hex,emissive){
-  const m=new this.B.StandardMaterial(name,this.scene);
-  m.diffuseColor=this.color(hex);m.specularColor=new this.B.Color3(.11,.11,.10);
-  if(emissive)m.emissiveColor=this.color(emissive);
-  return this.materials[name]=m;
- }
  box(name,x,y,z,w,h,d,mat,shadow=true,parent=null){
   const B=this.B,m=B.MeshBuilder.CreateBox(name,{width:w,height:h,depth:d},this.scene);
   if(parent)m.parent=parent;
   m.position.set(x,y,z);m.material=this.materials[mat];m.receiveShadows=true;
-  if(shadow&&!parent)this.shadow.addShadowCaster(m);
+  if(shadow&&!parent){m.metadata={caster:true};this.shadow.addShadowCaster(m);}
   return m;
  }
  cylinder(name,x,y,z,r,h,mat,parent=null){
   const B=this.B,m=B.MeshBuilder.CreateCylinder(name,{diameter:r*2,height:h,tessellation:12},this.scene);
   if(parent)m.parent=parent;m.position.set(x,y,z);m.material=this.materials[mat];m.receiveShadows=true;
-  if(!parent)this.shadow.addShadowCaster(m);return m;
+  if(!parent){m.metadata={caster:true};this.shadow.addShadowCaster(m);}return m;
  }
  floor(){
-  const B=this.B,tex=new B.DynamicTexture('concrete-print',{width:1024,height:1024},this.scene,false);
-  const c=tex.getContext();c.fillStyle='#777d70';c.fillRect(0,0,1024,1024);
-  let seed=812;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
-  for(let i=0;i<22000;i++){
-   const k=rnd();c.fillStyle=k>.55?'rgba(26,35,29,.10)':'rgba(220,216,185,.09)';
-   c.fillRect(rnd()*1024,rnd()*1024,1+rnd()*7,1+rnd()*3);
-  }
-  c.strokeStyle='#4b544c';c.lineWidth=3;
-  for(let j=0;j<=1024;j+=256){c.beginPath();c.moveTo(j,0);c.lineTo(j,1024);c.moveTo(0,j);c.lineTo(1024,j);c.stroke();}
-  tex.update();tex.uScale=4;tex.vScale=3;
-  const m=this.mat('floor','#b5b7a3');m.diffuseTexture=tex;
-  const ground=B.MeshBuilder.CreateGround('yard',{width:44,height:34},this.scene);ground.material=m;ground.receiveShadows=true;
+  const B=this.B,ground=B.MeshBuilder.CreateGround('yard',{width:44,height:34},this.scene);
+  ground.material=this.materials.floor;ground.receiveShadows=true;
+  // Rail lines, drainage and painted service lanes establish scale.
   for(const z of [-14.5,14.5])for(let i=-20;i<=20;i+=2.8)this.box('lane-dash',i,.012,z,1.35,.025,.11,'paint',false);
   for(const x of [-19.5,19.5])for(const z of [-5,5])this.box('spawn-mark',x,.014,z,2,.028,.13,'paint',false);
+  for(const z of [-6.6,6.6]){
+   this.box('embedded rail',0,.013,z,43,.026,.11,'dark',false);
+   for(let x=-20;x<=20;x+=2.4)this.box('rail joint',x,.018,z,.28,.035,.32,'trim',false);
+  }
+  for(const x of [-20,20])for(let z=-15;z<=15;z+=2.5){
+   this.box('drain plate',x,.017,z,.72,.034,.64,'dark',false);
+   for(let i=0;i<4;i++)this.box('drain grate',x-.24+i*.16,.038,z,.055,.025,.58,'steel',false);
+  }
  }
  block(b,i){
   const {x,z,w,d,h,kind}=b;
-  const material=kind==='wall'?'concrete':kind==='crate'?'rust':kind==='barrier'?'concrete':'steel';
+  const material=kind==='wall'?'concrete':kind==='crate'?'rust':kind==='barrier'?'concrete':kind==='platform'?'dark':'steel';
   this.box('cover-'+i,x,h/2,z,w,h,d,material);
+  if(kind==='platform'){
+   this.box('platform deck',x,h-.035,z,w,.07,d,'trim',false);
+   for(let n=0;n<Math.floor(w/.32);n++)this.box('tread',x-w/2+.18+n*.32,h+.008,z,.05,.016,d*.86,'dark',false);
+   for(const side of [-1,1])this.box('platform caution',x,h-.12,z+side*d/2,w,.15,.035,'paint',false);
+   return;
+  }
   if(kind==='wall'){
    this.box('wall-plinth',x,.38,z,w+.035,.76,d+.035,'dark',false);
    this.box('wall-cap',x,h-.14,z,w+.06,.28,d+.06,'trim',false);
+   if(w>d)for(let k=-20;k<=20;k+=4){this.box('concrete seam',k,3.8,z+(z>0?-1:1)*.52,.045,5.3,.035,'dark',false);this.box('wall panel',k,1.6,z+(z>0?-1:1)*.53,3.4,.15,.04,'trim',false);}
    return;
   }
   this.box('cover-base',x,.12,z,w+.035,.24,d+.035,'black',false);
   this.box('cover-cap',x,h-.09,z,w+.035,.18,d+.035,'trim',false);
   if(kind==='transformer'){
    for(const sign of [-1,1]){
+    for(const xx of [-.38,.38]){this.box('vertical frame',x+w*xx,h*.49,z+sign*(d/2+.035),.13,h*.87,.07,'trim',false);}
     for(let n=0;n<6;n++)this.box('cooling-fin',x-w*.36+n*w*.144,h*.48,z+sign*(d/2+.011),w*.065,h*.52,.025,'dark',false);
     this.box('plate',x,h*.82,z+sign*(d/2+.022),w*.47,.28,.035,'rust',false);
     this.box('pilot-light',x+w*.15,h*.82,z+sign*(d/2+.045),.13,.12,.045,'amber',false);
@@ -83,7 +86,7 @@ export class ArenaView{
     this.cylinder('insulator-cap',x+w*sx,h+.33,z+d*sz,.13,.06,'trim');
    }
   }else if(kind==='crate'){
-   for(const sign of [-1,1])for(const sx of [-.35,.35])this.box('crate-rib',x+w*sx,h*.48,z+sign*(d/2+.018),.13,h*.78,.036,'dark',false);
+   for(const sign of [-1,1]){for(const sx of [-.35,-.12,.12,.35])this.box('crate-rib',x+w*sx,h*.48,z+sign*(d/2+.018),.095,h*.78,.036,'dark',false);for(const sy of [.2,.78])this.box('crate brace',x,h*sy,z+sign*(d/2+.035),w*.94,.10,.045,'trim',false);}
   }else{
    this.box('hazard-band',x,h*.8,z+d/2+.018,w*.76,.13,.036,'paint',false);
    this.box('hazard-band',x,h*.8,z-d/2-.018,w*.76,.13,.036,'paint',false);
@@ -144,65 +147,107 @@ export class ArenaView{
   disk.rotation.x=Math.PI/2;disk.position.y=.018;disk.material=this.materials.dark;
   for(const x of [-.3,0,.3])this.box('relay symbol',x,.035,0,.09,.025,.65,'amber',false);
  }
- makeActor(id){
-  const B=this.B,root=new B.TransformNode(id,this.scene),mat=id==='alpha'?'alpha':'bravo';
-  this.box('boots',-.2,.15,0,.25,.3,.43,'black',false,root);
-  this.box('boots',.2,.15,0,.25,.3,.43,'black',false,root);
-  this.box('leg',-.2,.54,0,.24,.63,.26,'dark',false,root);
-  this.box('leg',.2,.54,0,.24,.63,.26,'dark',false,root);
-  this.box('torso',0,1.12,0,.68,.67,.40,mat,false,root);
-  this.box('vest',0,1.16,.22,.52,.45,.10,'dark',false,root);
-  this.box('shoulder',-.39,1.31,.03,.20,.30,.32,mat,false,root);
-  this.box('shoulder',.39,1.31,.03,.20,.30,.32,mat,false,root);
-  this.box('arm',.33,1.22,.28,.18,.18,.43,'dark',false,root);
-  this.box('arm',-.30,1.22,.28,.18,.18,.43,'dark',false,root);
-  this.box('carbine',.15,1.35,.50,.20,.20,.75,'black',false,root);
-  this.box('helmet',0,1.72,0,.51,.46,.48,mat,false,root);
-  this.box('faceplate',0,1.73,.251,.43,.16,.025,'visor',false,root);
-  this.box('ident',0,1.33,-.215,.26,.12,.035,'amber',false,root);
-  for(const mesh of root.getChildMeshes())this.shadow.addShadowCaster(mesh);
-  return this.actors[id]=root;
+ landmarks(){
+  const B=this.B;
+  // Peripheral silhouettes and roof truss sit above gameplay collision height.
+  for(const z of [-21,21])for(let x=-25;x<=25;x+=10){
+   const h=7+(Math.abs(x)%7);
+   this.box('distant factory',x,h/2,z,7,h,4,'dark',false);
+   this.box('roof cap',x,h,z,7.3,.18,4.2,'steel',false);
+   for(let k=0;k<3;k++)this.box('factory window',x-2+k*2,h-1.6,z+(z>0?-2.02:2.02),.7,1.1,.035,'amber',false);
+  }
+  for(const z of [-10.5,10.5]){
+   this.box('cross gantry',0,8.7,z,43,.36,.48,'steel',false);
+   for(let x=-19;x<=19;x+=3.8){
+    const beam=this.box('truss diagonal',x,8.05,z,2.1,.13,.15,'trim',false);beam.rotation.z=(Math.round(x/3.8)%2?1:-1)*.6;
+   }
+  }
+  for(const sign of [-1,1]){
+   const lamp=new B.PointLight('service-light',new B.Vector3(sign*9,4.8,sign*10),this.scene);
+   lamp.diffuse=new B.Color3(1,.66,.30);lamp.intensity=17;lamp.range=12;
+  }
+  this.relayLight=new B.PointLight('relay light',new B.Vector3(0,1.2,0),this.scene);
+  this.relayLight.diffuse=new B.Color3(1,.66,.24);this.relayLight.range=8;this.relayLight.intensity=0;
+  for(let i=0;i<16;i++){
+   const a=i*Math.PI/8,r=this.arena.relay.r;
+   const q=this.box('signal edge',Math.sin(a)*r,.065,Math.cos(a)*r,.25,.13,.13,'relay',false);q.rotation.y=a;
+  }
  }
- makeWeapon(){
-  const B=this.B,root=new B.TransformNode('view weapon',this.scene);root.parent=this.camera;
-  const b=(name,x,y,z,w,h,d,mat)=>this.box(name,x,y,z,w,h,d,mat,false,root);
-  b('receiver',0,0,0,.16,.18,.60,'steel');b('upper',0,.105,.05,.13,.07,.45,'dark');
-  b('barrel',0,.035,.46,.055,.055,.38,'black');b('muzzle',0,.035,.65,.085,.085,.10,'dark');
-  b('stock',0,-.045,-.38,.13,.12,.21,'dark');b('magazine',0,-.15,-.02,.105,.22,.19,'black');
-  b('sight',0,.17,.04,.06,.10,.045,'black');b('front-sight',0,.11,.29,.035,.07,.035,'trim');
-  b('serial-plate',.082,.015,-.09,.009,.065,.17,'rust');b('glove',.08,-.13,-.25,.12,.14,.24,'dark');
-  root.scaling.setAll(.72);root.setEnabled(false);return root;
+ batchStatic(){
+  const groups=new Map();
+  for(const mesh of this.scene.meshes){
+   if(mesh.parent||!mesh.material||mesh.name==='yard')continue;
+   const key=mesh.material.uniqueId+'-'+Boolean(mesh.metadata?.caster);
+   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(mesh);
+  }
+  for(const meshes of groups.values()){
+   if(meshes.length<2)continue;
+   const caster=!!meshes[0].metadata?.caster;
+   for(const m of meshes)if(caster)this.shadow.removeShadowCaster(m);
+   const merged=this.B.Mesh.MergeMeshes(meshes,true,true,undefined,false,false);
+   if(merged){merged.receiveShadows=true;if(caster)this.shadow.addShadowCaster(merged);merged.freezeWorldMatrix();}
+  }
+ }
+ quality(level){
+  const B=this.B;
+  this.engine.setHardwareScalingLevel(level==='low'?1.7:level==='high'?Math.max(1,window.devicePixelRatio/1.8):Math.max(1.15,window.devicePixelRatio/1.4));
+  this.sun.shadowEnabled=level!=='low';
+  if(level==='high'&&!this.pipeline){
+   this.pipeline=new B.DefaultRenderingPipeline('film',true,this.scene,[this.camera]);
+   this.pipeline.fxaaEnabled=true;this.pipeline.bloomEnabled=true;this.pipeline.bloomThreshold=.85;this.pipeline.bloomWeight=.15;this.pipeline.bloomKernel=32;
+  }else if(level!=='high'&&this.pipeline){this.pipeline.dispose();this.pipeline=null;}
+ }
+ makeActor(id){
+  const a=this.models.actor(id);
+  for(const mesh of a.root.getChildMeshes())this.shadow.addShadowCaster(mesh);
+  return this.actors[id]=a;
  }
  shot(e,local){
   const B=this.B;
   const line=B.MeshBuilder.CreateLines('trace',{points:[B.Vector3.FromArray(e.from),B.Vector3.FromArray(e.to)]},this.scene);
-  line.color=this.color(e.player===local?'#f1cc86':'#d4825c');line.alpha=.8;
-  this.traces.push({line,ttl:.085});
-  if(e.player===local)this.recoil=1;
+  line.color=this.color(e.player===local?'#eec78a':'#d4825c');line.alpha=.75;
+  this.traces.push({line,ttl:.065});
+  const impact=B.MeshBuilder.CreateSphere('impact',{diameter:.075,segments:5},this.scene);impact.position.copyFromFloats(...e.to);impact.material=this.materials.flash;
+  this.traces.push({line:impact,ttl:.13});
+  if(e.player===local){this.recoil=1;this.flash=.055;}
  }
  menu(t){
-  this.weapon.setEnabled(false);
-  for(const a of Object.values(this.actors))a.setEnabled(false);
+  for(const w of Object.values(this.weapons))w.root.setEnabled(false);
+  for(const a of Object.values(this.actors))a.root.setEnabled(false);
+  this.camera.fov=this.baseFov;
   this.camera.position.set(-15+Math.sin(t*.14)*2,6.6,-12+Math.cos(t*.11)*1.8);
   this.camera.setTarget(new this.B.Vector3(2,1.5,1));
   this.materials.relay.emissiveColor=this.color('#835422').scale(.75+.25*Math.sin(t*2));
+  this.relayLight.intensity=3;
  }
  match(s,id,aim,dt){
   const p=s.players[id];if(!p)return;
-  this.camera.position.set(p.x,1.65,p.z);
-  this.camera.rotation.set(-aim.pitch,aim.yaw,0);
-  this.weapon.setEnabled(p.hp>0);
-  this.recoil=Math.max(0,this.recoil-dt*7);
-  const moving=Math.hypot(aim.moveX,aim.moveZ)>.1;
-  const bob=moving?Math.sin(s.tick*.22)*.009:Math.sin(s.tick*.07)*.003;
-  this.weapon.position.set(.28+bob,-.28+bob-(p.reload>0?.15*Math.sin(p.reload/1.35*Math.PI):0),.68-this.recoil*.08);
-  this.weapon.rotation.x=-this.recoil*.10-(p.reload>0?.25:0);
+  const v=Math.hypot(p.vx||0,p.vz||0),moving=v>.2;
+  this.ads+=(Number(!!aim.aim)-this.ads)*Math.min(1,dt*12);
+  this.sway+=dt*(2+v*1.6);
+  const bob=moving?Math.sin(this.sway*2)*.012*(1-this.ads*.8):Math.sin(this.sway)*.003;
+  this.camera.position.set(p.x,(p.y||0)+1.65-(p.crouch||0)*.56,p.z);
+  this.camera.rotation.set(-aim.pitch-(p.recoil||0),aim.yaw,0);
+  this.camera.fov=this.baseFov*(1-this.ads*.25);
+  this.weaponType=p.weapon||'carbine';
+  const w=this.weapons[this.weaponType];
+  for(const [key,model] of Object.entries(this.weapons))model.root.setEnabled(key===this.weaponType&&p.hp>0);
+  this.recoil=Math.max(0,this.recoil-dt*7);this.flash=Math.max(0,this.flash-dt);
+  const reload=p.reload>0?Math.sin(Math.min(1,p.reload/1.9)*Math.PI):0;
+  w.root.position.set(.25*(1-this.ads)+bob,-.25+.095*this.ads+bob-reload*.18,.68-this.recoil*.09);
+  w.root.rotation.x=-this.recoil*.13-reload*.32;w.root.rotation.z=reload*.14;
+  w.left.position.y=-reload*.15;w.left.position.z=-reload*.11;w.flash.setEnabled(this.flash>0);
   for(const [pid,a] of Object.entries(s.players)){
-   const root=this.actors[pid]||this.makeActor(pid);
-   root.setEnabled(pid!==id&&a.hp>0);root.position.set(a.x,0,a.z);root.rotation.y=a.yaw;
+   const model=this.actors[pid]||this.makeActor(pid);
+   model.root.setEnabled(pid!==id&&a.hp>0);model.root.position.set(a.x,a.y||0,a.z);model.root.rotation.y=a.yaw;
+   model.root.scaling.y=1-(a.crouch||0)*.29;
+   const swing=Math.sin(s.tick*.19)*Math.min(1,Math.hypot(a.vx||0,a.vz||0)/4)*.50;
+   model.legs[0].rotation.x=swing;model.legs[1].rotation.x=-swing;model.chest.rotation.x=-a.pitch*.28;model.head.rotation.x=-a.pitch*.48;
+   for(const [key,g] of Object.entries(model.guns))g.setEnabled(key===a.weapon);
   }
   const active=s.time<=48&&s.phase==='live';
   this.materials.relay.emissiveColor=this.color(active?'#e4ad43':'#5c421f').scale(active?1+.18*Math.sin(s.tick*.1):.7);
+  this.relayLight.intensity=active?8+Math.sin(s.tick*.12)*2:1;
  }
  start(frame){
   this.engine.runRenderLoop(()=>{
