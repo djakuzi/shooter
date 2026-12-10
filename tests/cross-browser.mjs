@@ -13,11 +13,9 @@ try{
  for(const p of [a,b]){
   await p.goto(url+'/tests/network-harness.html');
   await p.evaluate(async()=>{
-   const Native=window.RTCPeerConnection;
-   window.RTCPeerConnection=class extends Native{constructor(config){super({...config,iceServers:[]});}};
    const {Peer}=await import('/apps/client/src/core/peer.js');
    window.received=[];window.linkOpen=false;window.linkClosed=false;
-   window.peer=new Peer({onOpen:()=>{window.linkOpen=true;},onMessage:m=>window.received.push(m),onClose:()=>{window.linkClosed=true;}});
+   window.peer=new Peer({ice:{mode:'lan'},onOpen:()=>{window.linkOpen=true;},onMessage:m=>window.received.push(m),onClose:()=>{window.linkClosed=true;}});
   });
  }
  const offer=await a.evaluate(()=>window.peer.offer());

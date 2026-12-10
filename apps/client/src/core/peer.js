@@ -1,8 +1,9 @@
 import {encode,decode,packSignal,unpackSignal} from './protocol.js';
+import {iceConfig,gatherCandidates} from './ice.js';
 export class Peer{
- constructor({onStatus=()=>{},onOpen=()=>{},onMessage=()=>{},onClose=()=>{}}={}){
+ constructor({onStatus=()=>{},onOpen=()=>{},onMessage=()=>{},onClose=()=>{},ice={}}={}){
   this.callbacks={onStatus,onOpen,onMessage,onClose};this.closed=false;this.channels={};this.opened=false;this.rtt=null;
-  this.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+  this.iceMode=ice.mode||'auto';this.gatherInfo=null;this.pc=new RTCPeerConnection(iceConfig(ice));
   this.pc.onconnectionstatechange=()=>{
    if(this.closed)return;
    const state=this.pc.connectionState;
@@ -20,14 +21,8 @@ export class Peer{
   if(channel.readyState==='open')channel.onopen();
  }
  async gather(){
-  if(this.pc.iceGatheringState==='complete')return;
-  await new Promise((resolve,reject)=>{
-   const cleanup=()=>{clearTimeout(timer);this.pc.removeEventListener('icegatheringstatechange',changed);this.cancelGather=null;};
-   const changed=()=>{if(this.pc.iceGatheringState==='complete'){cleanup();resolve();}};
-   const timer=setTimeout(()=>{cleanup();reject(Error('ICE discovery timed out. Check your network and try again.'));},15000);
-   this.cancelGather=()=>{cleanup();reject(Error('Connection cancelled.'));};
-   this.pc.addEventListener('icegatheringstatechange',changed);changed();
-  });
+  if(this.closed)throw Error('Connection cancelled.');
+  this.gatherInfo=await gatherCandidates(this.pc,{mode:this.iceMode,timeout:this.iceMode==='lan'?5000:18000,onCancel:cancel=>{this.cancelGather=cancel;}});
  }
  async offer(){
   this.bind(this.pc.createDataChannel('dead-relay-control-v3',{ordered:true}),'control');
