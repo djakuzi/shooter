@@ -1,0 +1,6 @@
+# Release checklist
+- npm run verify; static build.
+- Desktop Chromium and Firefox: load menu and training, aim/movement, collision, ammo/reload, kill, relay contest, timeout, rematch.
+- Two independent browser instances: manual offer/answer, state convergence, firing, result, disconnect. Repeat on different networks; note if direct ICE fails.
+- Inspect HUD at 1280x720 and 1920x1080, pointer lock and keyboard focus.
+- GitHub Pages Settings → Build and deployment → Source: GitHub Actions. Verify deploy workflow success and open actual Pages URL. Never claim a published release from config alone.
