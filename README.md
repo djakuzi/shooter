@@ -18,3 +18,6 @@ No game/signaling server. Public STUN helps peers discover routes; restrictive N
 ## Development
 `npm test` runs simulation and protocol tests; `npm run verify` also syntax-checks sources.
 See [contributing](CONTRIBUTING.md), [architecture](docs/project/architecture/index.md), [design](docs/game/gameplay/index.md), [release checks](docs/project/workflow/sections/release.md).
+
+## Downloadable build
+The Deploy game workflow uploads a static distribution before configuring Pages. Extract the artifact and run `node scripts/serve.mjs dist`, then open http://localhost:8080. The archive uses the pinned Babylon CDN just like the normal development entry. This is a local static file server, not a game server.
