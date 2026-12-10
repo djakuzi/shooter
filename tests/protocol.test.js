@@ -24,3 +24,11 @@ test('protocol rejects v1 signaling and preserves input sequence and controls',(
  const d=decode(encode('input',{...idle(),seq:42,jump:true,pulse:true,slot:2,loadout:'breaker'})).data;
  assert.equal(d.seq,42);assert.equal(d.jump,true);assert.equal(d.pulse,true);assert.equal(d.slot,2);assert.equal(d.loadout,'breaker');
 });
+
+test('v3 rejects invalid statistics and preserves input epoch and view tick',()=>{
+ const s=newMatch();s.stats.alpha.hits=1;assert.equal(validSnapshot(s),false);
+ const a=newMatch();a.players.alpha.slide=1;assert.equal(validSnapshot(a),false);
+ const i=decode(encode('input',{...idle(),epoch:5,viewTick:42})).data;
+ assert.equal(i.epoch,5);assert.equal(i.viewTick,42);
+ assert.throws(()=>unpackSignal(btoa(JSON.stringify({v:2,type:'offer',sdp:'v=0'})),'offer'));
+});

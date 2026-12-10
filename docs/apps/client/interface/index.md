@@ -1,7 +1,9 @@
-# Interface / v0.2
+# Interface / v0.3
 
 Field dossier menu: choose primary kit, host, join or train. Background is live arena. Lobby guides manual code exchange and gives actionable errors. Match: thinner HUD, ammo/weapon name, coarse pulse result/cooldown, health, relay and score. Candidate-pair RTT is shown when available. ESC releases pointer; online round continues, offline training pauses.
 
 Pause menu offers mouse sensitivity, vertical FOV, graphics Low/Medium/High, volume and sound toggle. RMB aim reduces sensitivity and FOV. No mobile target. English UI. Original industrial artwork uses generated PBR surfaces, articulated character limbs, distinct hard-surface weapon silhouettes and service platforms. Check contrast and performance with actual screenshots and desktop tests; no claim of photorealism.
 
 Desktop preferences persist in localStorage. High profile enables FXAA and restrained bloom; Low reduces render resolution and disables shadow rendering. Quality profiles do not change simulation or hitboxes.
+
+Night Shift adds difficulty selection for training, slide state, damage feedback, compact round ledger and final accuracy/damage/elimination/relay debrief. Enemy footsteps use distance and stereo direction; not a full acoustic occlusion model.
