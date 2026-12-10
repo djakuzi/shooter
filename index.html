@@ -10,7 +10,7 @@
 <canvas id="arena" aria-label="3D arena" tabindex="-1"></canvas>
 <div id="boot" class="boot"><span class="mark">///</span> ESTABLISHING SIGNAL<span id="boot-detail">Loading arena runtime</span></div>
 <main id="menu" class="menu" hidden>
- <header class="masthead"><span class="mark">///</span> FIELD SYSTEMS <span class="edition">DR–09 / V.01</span></header>
+ <header class="masthead"><span class="mark">///</span> FIELD SYSTEMS <span class="edition">DR–09 / V.02</span></header>
  <section class="dossier">
   <p class="eyebrow"><span class="status-dot"></span> TRANSMISSION STATION 09 · 1V1</p>
   <h1>DEAD<br><i>RELAY</i><span>.</span></h1>
@@ -20,10 +20,11 @@
    <button id="join"><span>02</span> Join duel <b>↗</b></button>
    <button id="training"><span>03</span> Training <b>→</b></button>
   </div>
+  <label class="loadout" for="loadout"><span>FIELD KIT / PRIMARY</span><select id="loadout"><option value="carbine">M-09 CARBINE</option><option value="breaker">BREAKER / CLOSE QUARTERS</option></select></label>
   <p class="small">DIRECT CONNECTION / NO ACCOUNT / DESKTOP ONLY</p>
  </section>
- <aside class="site-label"><span>FIELD SURVEY / 09</span><strong>THE YARD</strong><span>44 × 34 M · 2 OPERATORS</span><div class="scale"><i></i><i></i><i></i><i></i><i></i></div></aside>
- <footer class="menu-footer"><span>WASD MOVE</span><span>MOUSE AIM / FIRE</span><span>R RELOAD</span><span>SHIFT SPRINT</span><span class="footer-end">FIRST TO 3 · RELAY OR ELIMINATION</span></footer>
+ <aside class="site-label"><span>FIELD SURVEY / 09</span><strong>THE YARD</strong><span>44 × 34 M · SIGNAL WARFARE</span><div class="scale"><i></i><i></i><i></i><i></i><i></i></div></aside>
+ <footer class="menu-footer"><span>WASD MOVE</span><span>RMB AIM / LMB FIRE</span><span>SPACE JUMP · CTRL CROUCH</span><span>Q PULSE</span><span class="footer-end">FIRST TO 3 · RELAY OR ELIMINATION</span></footer>
 </main>
 <section id="connect" class="connection" hidden aria-labelledby="connect-title">
  <button id="back" class="back">← Return to station</button>
@@ -45,8 +46,8 @@
  <div id="announcement" class="announcement" aria-live="polite"></div>
  <div class="bottom-hud">
   <div class="health"><span>VITALS / HP</span><strong id="hp">100</strong><div class="health-track"><i id="health-bar"></i></div></div>
-  <div class="match-hint" id="match-hint">ESC · RELEASE CURSOR</div>
-  <div class="ammo"><span>FIELD CARBINE</span><strong><b id="ammo">06</b><i> / 06</i></strong><div id="ammo-pips" class="ammo-pips"></div><span id="reload-status">READY</span></div>
+  <div class="center-status"><div class="pulse-status" id="pulse-status">Q / PULSE READY</div><div class="match-hint" id="match-hint">1 / 2 SWITCH · Q PULSE · ESC MENU</div></div>
+  <div class="ammo"><span id="weapon-name">M-09 CARBINE</span><strong><b id="ammo">12</b><i id="mag-size"> / 12</i></strong><div id="ammo-pips" class="ammo-pips"></div><span id="reload-status">READY</span></div>
  </div>
  <div id="damage" class="damage"></div>
 </section>
@@ -57,7 +58,11 @@
   <button id="resume" class="primary">Enter arena <b>→</b></button>
   <button id="rematch" class="primary" hidden>Run it back <b>→</b></button>
   <label class="sensitivity" for="sensitivity">Mouse sensitivity <input type="range" id="sensitivity" min="1" max="10" value="4"></label>
+  <label class="sensitivity" for="fov">Vertical field of view <input type="range" id="fov" min="55" max="85" value="66"></label>
+  <label class="sensitivity" for="quality">Graphics <select id="quality"><option value="low">LOW</option><option value="medium" selected>MEDIUM</option><option value="high">HIGH</option></select></label>
+  <label class="sensitivity" for="volume">Volume <input type="range" id="volume" min="0" max="100" value="65"></label>
   <label class="sound"><input type="checkbox" id="sound" checked> Sound effects</label>
+  <p class="small">SPACE jump · CTRL crouch · RMB aim · 1/2 weapon · Q pulse</p>
   <button id="leave" class="secondary">Leave match</button>
  </div>
 </section>

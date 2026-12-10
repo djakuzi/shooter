@@ -1,3 +1,5 @@
-# Interface
+# Interface / v0.2
 
-Landing: asymmetrical station dossier with one strong title, mode actions and small control legend. Background is the actual arena. Connection screen: step-by-step exchange, copy and paste codes, actionable errors, return to menu. Match: top score/time, center reticle, bottom health and ammo, relay progress, short feedback, pointer-lock overlay. No modal while actively aiming. Esc releases mouse; online match continues. Rematch is host-controlled; leaving closes peer. Desktop keyboard/mouse only. English UI for initial release.
+Field dossier menu: choose primary kit, host, join or train. Background is live arena. Lobby guides manual code exchange and gives actionable errors. Match: thinner HUD, ammo/weapon name, coarse pulse result/cooldown, health, relay and score. Candidate-pair RTT is shown when available. ESC releases pointer; online round continues, offline training pauses.
+
+Pause menu offers mouse sensitivity, vertical FOV, graphics Low/Medium/High, volume and sound toggle. RMB aim reduces sensitivity and FOV. No mobile target. English UI. Original industrial artwork uses generated PBR surfaces, articulated character limbs, distinct hard-surface weapon silhouettes and service platforms. Check contrast and performance with actual screenshots and desktop tests; no claim of photorealism.

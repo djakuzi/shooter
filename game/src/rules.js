@@ -11,8 +11,8 @@ export function parseInput(v){
  ...Object.fromEntries(['fire','reload','sprint','jump','crouch','aim','pulse'].map(k=>[k,v[k]===true])),
  slot:v.slot===2?2:v.slot===1?1:0,loadout:primary(v.loadout),seq:Number.isSafeInteger(v.seq)&&v.seq>=0?v.seq:0};
 }
-function actor(id,i,loadout='carbine'){return {id,...SPAWNS[i],y:0,vx:0,vz:0,vy:0,crouch:0,jumpHeld:false,pitch:0,hp:100,primary:loadout,weapon:loadout,ammo:WEAPONS[loadout].mag,magazines:{carbine:WEAPONS.carbine.mag,breaker:WEAPONS.breaker.mag,pistol:WEAPONS.pistol.mag},cooldown:0,reload:0,relay:0,pulse:0,pulseHeld:false,aim:false,ack:0};}
-export function newMatch(){return {tick:0,round:1,phase:'countdown',phaseLeft:2.5,time:RULES.round,score:{alpha:0,bravo:0},players:Object.fromEntries(IDS.map((id,i)=>[id,actor(id,i)])),winner:null,reason:'',eventId:0,events:[]};}
+function actor(id,i,loadout='carbine'){return {id,...SPAWNS[i],y:0,vx:0,vz:0,vy:0,crouch:0,jumpHeld:false,pitch:0,hp:100,primary:loadout,weapon:loadout,ammo:WEAPONS[loadout].mag,magazines:{carbine:WEAPONS.carbine.mag,breaker:WEAPONS.breaker.mag,pistol:WEAPONS.pistol.mag},cooldown:0,reload:0,relay:0,pulse:0,pulseHeld:false,aim:false,recoil:0,ack:0};}
+export function newMatch(epoch=1){return {epoch,tick:0,round:1,phase:'countdown',phaseLeft:2.5,time:RULES.round,score:{alpha:0,bravo:0},players:Object.fromEntries(IDS.map((id,i)=>[id,actor(id,i)])),winner:null,reason:'',eventId:0,events:[]};}
 function emit(s,e){s.events.push({id:++s.eventId,...e});if(s.events.length>24)s.events.shift();}
 function finish(s,winner,reason){s.winner=winner;s.reason=reason;if(winner)s.score[winner]++;s.phase=winner&&s.score[winner]>=RULES.win?'finished':'intermission';s.phaseLeft=3;emit(s,{type:'round',winner,reason});}
 function beginRound(s){if(s.winner)s.round++;s.players=Object.fromEntries(IDS.map((id,i)=>[id,actor(id,i,s.players[id].primary)]));s.phase='countdown';s.phaseLeft=2.5;s.time=RULES.round;s.winner=null;s.reason='';emit(s,{type:'reset'});}
@@ -22,6 +22,7 @@ function switchWeapon(p,id){
 }
 function advance(p,i,dt){
  movement(p,i,dt);p.aim=i.aim;p.ack=Math.max(p.ack,i.seq);
+ p.recoil=Math.max(0,p.recoil-dt*.24);
  p.cooldown=Math.max(0,p.cooldown-dt);p.pulse=Math.max(0,p.pulse-dt);
  if(i.slot)switchWeapon(p,i.slot===2?'pistol':p.primary);
  const w=weaponOf(p);
@@ -34,11 +35,12 @@ function shoot(s,p,i){
  const w=weaponOf(p);
  if(p.ammo===0){p.reload=w.reload;return [];}
  p.ammo--;p.cooldown=w.cadence;
+ const shotPitch=p.pitch+p.recoil;
  const o=[p.x,eye(p),p.z],hits=[];
  const spread=w.spread*(i.aim?.5:1)*(1+Math.hypot(p.vx,p.vz)*.11)*(p.y>.08&&Math.abs(p.vy)>.1?2:1);
  let end=o,target=null,damage=0;
  for(let pellet=0;pellet<w.pellets;pellet++){
-  const d=direction(p.yaw+(pellet===0?0:noise(s.tick,pellet,0)*spread)+(w.pellets===1?noise(s.tick,0,0)*spread:0),p.pitch+noise(s.tick,pellet,1)*spread);
+  const d=direction(p.yaw+(pellet===0?0:noise(s.tick,pellet,0)*spread)+(w.pellets===1?noise(s.tick,0,0)*spread:0),shotPitch+noise(s.tick,pellet,1)*spread);
   let range=Math.min(w.range,wallDistance(o,d,BLOCKS)),victim=null,amount=0;
   for(const other of Object.values(s.players)){
    if(other.id===p.id||other.hp<=0)continue;
@@ -51,6 +53,7 @@ function shoot(s,p,i){
   if(pellet===0)end=o.map((v,j)=>v+d[j]*range);
   if(victim){hits.push({target:victim,damage:amount});target=victim;damage+=amount;}
  }
+ p.recoil=Math.min(.14,p.recoil+w.kick*(i.aim?.72:1));
  emit(s,{type:'shot',player:p.id,weapon:p.weapon,from:o,to:end,target,damage});
  return hits;
 }

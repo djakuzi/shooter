@@ -1,11 +1,9 @@
-# Architecture
+# Architecture / v0.2
 
-The browser is the only game runtime. Host and guest exchange complete ICE-gathered SDP offer/answer manually. STUN is external infrastructure, not an owned server. No TURN configured by default. RTCDataChannel uses reliable ordered JSON; inputs and snapshots are throttled, buffered sends skipped; control messages use the same channel.
+Browser-only host-authoritative runtime. Manual complete ICE SDP offer/answer, external STUN, no TURN by default. Incompatible v1/v2 codes are rejected. Two RTCDataChannels: reliable ordered rematch control, unordered no-retransmission state and input. Sequence numbers reject stale inputs; epoch and tick reject old snapshots. Event window repeats recent combat events across snapshots; UI deduplicates. Buffered sends skipped. Host owns damage/score/timers.
 
-The host runs a fixed 60 Hz simulation, sends snapshots at 20 Hz and receives guest input. The guest renders snapshots and immediately rotates its camera from local mouse input; movement is authoritative (no prediction in v0.1). On input timeout the host stops movement and fire. The host cannot be independently trusted; anti-cheat, public matchmaking, relay infrastructure, lag compensation and host migration are out of scope.
+Simulation is advanced by a 60Hz fixed clock independent of rendering, with bounded catch-up after stalls. Browser timer throttling still applies when a tab is hidden. Inputs and snapshots sampled about 30Hz; 650ms remote-input timeout. Guest predicts local movement and reconciles against host ack; opponent uses 100ms snapshot interpolation. Prediction is approximate because host consumes latest input rather than replaying every tick. No hit rewind/lag compensation yet. RTT from ICE candidate-pair stats. Host is trusted; no anti-cheat or public matchmaking.
 
-Layer dependencies: client -> game -> engine/geometry; client -> engine/render; client -> core/peer. Renderer consumes state, map is data. Players are keyed by ID; adding players requires extending session transport, spawn allocation and rules, not redesigning the geometry layer.
+Layer dependencies: client -> game -> engine/geometry; client -> engine/render; client -> core/peer. Renderer consumes state, map is data. Movement and weapons are independent modules. Headless Node tests exercise rules, input contracts, clock and prediction. Static ES modules, pinned Babylon CDN, no bundler. Build copies runtime only. v2 still supports two players; additional players require session/rules changes.
 
-Static ES modules; Node 22 built-in test runner. Babylon 7.54.3 fixed CDN version. No bundler for v0.1; static build copies only runtime paths into dist.
-
-Initial countdown waits for both operators to capture the mouse. Training pauses with released pointer; online rounds continue after initial readiness. CI browser smoke uses local ICE candidates and a downloaded pinned Babylon runtime; it does not certify external NAT traversal.
+PBR textures and articulated models generated locally in the renderer; no external model or texture downloads. Static meshes batched by material and caster flag. Graphics quality changes render scale/shadows/postprocessing, not game rules. No GLB/skinned asset pipeline yet.

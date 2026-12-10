@@ -14,7 +14,7 @@ const show=(id,v)=>$(id).hidden=!v;
 const label=(id,v)=>{$(id).textContent=v;};
 const canvas=$('arena');
 const prediction=new Prediction();
-let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0;
+let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0,lastFootstep=0,lastReload=0;
 function notice(message){
  label('notice',message);show('notice',true);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>show('notice',false),4500);
 }
@@ -27,7 +27,7 @@ function menu(message){
  if(message)notice(message);
 }
 function resetTracking(){
- prediction.reset();started=false;acc=0;sendAt=0;prevTick=-1;lastEvent=0;lastHp=100;aimRound=-1;lastPhase='';remoteInput=null;remoteAt=0;hitUntil=0;damageUntil=0;pulseUntil=0;pulseText='';lastRelay=false;lastShotAt=0;
+ prediction.reset();started=false;acc=0;sendAt=0;prevTick=-1;lastEvent=0;lastHp=100;aimRound=-1;lastPhase='';remoteInput=null;remoteAt=0;hitUntil=0;damageUntil=0;pulseUntil=0;pulseText='';lastRelay=false;lastShotAt=0;lastFootstep=0;lastReload=0;
 }
 function startMatch(nextMode){
  clearTimeout(linkTimer);mode=nextMode;role=mode==='guest'?'bravo':'alpha';resetTracking();
@@ -56,7 +56,7 @@ function refreshPause(){
 function resetMatch(){
  if(mode==='guest'){if(!peer?.send('rematch'))notice('Unable to request rematch.');return;}
  if(!state||state.phase!=='finished')return;
- state=newMatch();resetTracking();input.setAim(state.players[role].yaw);refreshPause();
+ state=newMatch(state.epoch+1);resetTracking();input.setAim(state.players[role].yaw);refreshPause();
 }
 function createPeer(which){
  clearPeer();
@@ -74,8 +74,9 @@ function createPeer(which){
    if(mode==='host'&&m.type==='input'&&(!remoteInput||m.data.seq>=remoteInput.seq)){remoteInput=m.data;remoteAt=performance.now();}
    if(mode==='host'&&m.type==='rematch'&&state?.phase==='finished')resetMatch();
    if(mode==='guest'&&m.type==='state'){
-    if(state&&m.data.tick<state.tick){if(state.phase==='finished'&&m.data.phase==='countdown')resetTracking();else return;}
-    if(state&&m.data.tick===state.tick&&m.data.eventId<state.eventId)return;
+    if(state&&m.data.epoch<state.epoch)return;
+    if(state&&m.data.epoch>state.epoch)resetTracking();
+    else if(state&&(m.data.tick<state.tick||(m.data.tick===state.tick&&m.data.eventId<state.eventId)))return;
     state=m.data;prediction.receive(state,role,performance.now());
    }
   }
@@ -130,6 +131,7 @@ $('resume').onclick=()=>{
 $('leave').onclick=()=>menu();$('rematch').onclick=()=>resetMatch();
 $('sensitivity').oninput=e=>{if(input)input.sensitivity=.0006+Number(e.target.value)*.0004;};
 $('sound').onchange=e=>{if(audio)audio.enabled=e.target.checked;};
+$('volume').oninput=e=>{if(audio)audio.volume=Number(e.target.value)/100;};
 document.addEventListener('pointerlockchange',()=>refreshPause());
 document.addEventListener('pointerlockerror',()=>notice('Mouse capture failed. Use a desktop browser.'));
 function updateHud(s,t){
@@ -185,6 +187,8 @@ function frame(dt,t){
  if(state.phase==='finished'&&input.locked)input.release();
  if(state.phase!==lastPhase)refreshPause();
  prevTick=state.tick;lastPhase=state.phase;
+ const own=state.players[role];if(state.phase==='live'&&own.hp>0&&Math.hypot(own.vx,own.vz)>1.4&&Math.abs(own.vy)<.12&&t-lastFootstep>(own.crouch>.5?.52:.32)){audio.footstep();lastFootstep=t;}
+ if(own.reload>0&&lastReload===0)audio.reload();lastReload=own.reload;
  if(state.time<=48&&state.phase==='live'&&!lastRelay){audio.pulse(true);lastRelay=true;}if(state.phase==='countdown')lastRelay=false;
  view.match(mode==='guest'?prediction.render(state,role,performance.now()):state,role,current,dt);updateHud(state,t);
 }
