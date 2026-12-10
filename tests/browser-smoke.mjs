@@ -13,8 +13,7 @@ try{
   await c.route('https://cdnjs.cloudflare.com/ajax/libs/babylonjs/7.54.3/babylon.js',r=>r.fulfill({path:'/tmp/babylon.js',contentType:'text/javascript'}));
   await c.addInitScript(q=>{
    try{localStorage.setItem('dead-relay-quality',q);}catch{}
-   const Native=window.RTCPeerConnection;
-   window.RTCPeerConnection=class extends Native{constructor(config){super({...config,iceServers:[]});}};
+   // Native RTC is used; select LAN explicitly in the lobby.
   },quality);
   const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
   await p.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await p.locator('#menu:not([hidden])').waitFor({timeout:90000});return p;
@@ -46,10 +45,13 @@ try{
  await a.locator('#pause:not([hidden])').waitFor();
  await a.locator('#leave').click();await a.locator('#menu:not([hidden])').waitFor();
  await a.context().close();a=await page('low');const b=await page('low');
- await a.locator('#host').click();await a.locator('#signal-action').click();
+ await a.locator('#host').click();await a.locator('#ice-settings summary').click();await a.locator('#ice-mode').selectOption('lan');await a.locator('#signal-action').click();
+ await a.waitForFunction(()=>document.querySelector('#outgoing').value.length>100,{},{timeout:60000});
+ assert.match(await a.locator('#connection-status').textContent(),/LAN ONLY/);
+ await a.locator('#restart-link').click();await a.locator('#signal-action').click();
  await a.waitForFunction(()=>document.querySelector('#outgoing').value.length>100,{},{timeout:60000});
  const offer=await a.locator('#outgoing').inputValue();
- await b.locator('#join').click();await b.locator('#incoming').fill(offer);await b.locator('#signal-action').click();
+ await b.locator('#join').click();await b.locator('#ice-settings summary').click();await b.locator('#ice-mode').selectOption('lan');await b.locator('#incoming').fill(offer);await b.locator('#signal-action').click();
  await b.waitForFunction(()=>document.querySelector('#outgoing').value.length>100,{},{timeout:60000});
  await a.locator('#incoming').fill(await b.locator('#outgoing').inputValue());await a.locator('#signal-action').click();
  await a.locator('#hud:not([hidden])').waitFor({timeout:30000});await b.locator('#hud:not([hidden])').waitFor({timeout:30000});

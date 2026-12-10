@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — ICE discovery hotfix
+- Preserve collected ICE candidates on timeout, with partial/host-only diagnostics; reject genuinely empty candidate sets.
+- Dual STUN providers, explicit LAN mode and optional user-supplied TURN with relay-only policy.
+- Restartable lobby and native LAN browser tests; signaling protocol v3 unchanged.
+
 ## 0.3.0 — Night Shift
 - Authored, reproducible glTF relay assembly; original service halls, cold lighting, refined operator details, spark/casing effects and dynamic muzzle light.
 - Sprint slide, training profiles, match debrief, round history and positional enemy footsteps.
