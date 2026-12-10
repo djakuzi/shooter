@@ -14,7 +14,8 @@ test('shot resolves historical target from a bounded tick, not supplied position
  const s=newMatch();s.phase='live';s.players.alpha.x=-5;s.players.alpha.z=0;s.players.bravo.x=5;s.players.bravo.z=0;
  for(let i=0;i<6;i++)step(s);
  const seen=s.tick;
- s.players.bravo.z=3;
+ for(let i=0;i<10;i++)step(s,{bravo:{...idle(0),moveZ:1}});
+ assert.ok(s.players.bravo.z>.42);
  step(s,{alpha:{...idle(Math.PI/2),fire:true,viewTick:seen}});
  assert.equal(s.players.bravo.hp,60);
 });
