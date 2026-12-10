@@ -13,6 +13,8 @@ const $=id=>document.getElementById(id);
 const show=(id,v)=>$(id).hidden=!v;
 const label=(id,v)=>{$(id).textContent=v;};
 const canvas=$('arena');
+const setting=(key,fallback)=>{try{return localStorage.getItem('dead-relay-'+key)??fallback;}catch{return fallback;}};
+const save=(key,value)=>{try{localStorage.setItem('dead-relay-'+key,String(value));}catch{}};
 const prediction=new Prediction();
 let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0,lastFootstep=0,lastReload=0;
 function notice(message){
@@ -129,9 +131,9 @@ $('resume').onclick=()=>{
  audio.unlock();try{const result=input.request();result?.catch(()=>notice('Mouse capture was denied. Click Enter arena again.'));}catch{notice('Mouse capture unavailable.');}
 };
 $('leave').onclick=()=>menu();$('rematch').onclick=()=>resetMatch();
-$('sensitivity').oninput=e=>{if(input)input.sensitivity=.0006+Number(e.target.value)*.0004;};
-$('sound').onchange=e=>{if(audio)audio.enabled=e.target.checked;};
-$('volume').oninput=e=>{if(audio)audio.volume=Number(e.target.value)/100;};
+$('sensitivity').oninput=e=>{if(input)input.sensitivity=.0006+Number(e.target.value)*.0004;save('sensitivity',e.target.value);};
+$('sound').onchange=e=>{if(audio)audio.enabled=e.target.checked;save('sound',e.target.checked);};
+$('volume').oninput=e=>{if(audio)audio.volume=Number(e.target.value)/100;save('volume',e.target.value);};
 document.addEventListener('pointerlockchange',()=>refreshPause());
 document.addEventListener('pointerlockerror',()=>notice('Mouse capture failed. Use a desktop browser.'));
 function updateHud(s,t){
@@ -200,7 +202,17 @@ try{
  view=new ArenaView(window.BABYLON,canvas,{blocks:BLOCKS,bounds:BOUNDS,relay:RELAY});
  input=new Input(canvas);audio=new GameAudio();
  for(let i=0;i<12;i++)$('ammo-pips').append(document.createElement('i'));
- input.loadout=$('loadout').value;$('loadout').onchange=e=>{input.loadout=e.target.value;};
- $('fov').oninput=e=>{view.baseFov=Number(e.target.value)*Math.PI/180;};$('quality').onchange=e=>view.quality(e.target.value);
+ for(const key of ['loadout','sensitivity','fov','quality','volume']){
+  const el=$(key),value=setting(key,el.value);
+  if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===value))continue;
+  if(el.type==='range'&&(!Number.isFinite(Number(value))||Number(value)<Number(el.min)||Number(value)>Number(el.max)))continue;
+  el.value=value;
+ }
+ $('sound').checked=setting('sound','true')==='true';
+ input.loadout=$('loadout').value;input.sensitivity=.0006+Number($('sensitivity').value)*.0004;
+ audio.volume=Number($('volume').value)/100;audio.enabled=$('sound').checked;view.baseFov=Number($('fov').value)*Math.PI/180;view.quality($('quality').value);
+ $('loadout').onchange=e=>{input.loadout=e.target.value;save('loadout',e.target.value);};
+ $('fov').oninput=e=>{view.baseFov=Number(e.target.value)*Math.PI/180;save('fov',e.target.value);};
+ $('quality').onchange=e=>{view.quality(e.target.value);save('quality',e.target.value);};
  show('boot',false);menu();new FixedClock(tick).start();view.start(frame);
 }catch(e){label('boot-detail',e.message);console.error(e);}

@@ -1,13 +1,13 @@
 // Original, deterministic texture generation. No external texture assets.
 export function makeMaterials(B,scene){
- const colors={concrete:'#858a7d',steel:'#506157',dark:'#29362f',rust:'#79563f',trim:'#b5b39f',paint:'#c8ab67',black:'#222827',amber:'#d9a64c',alpha:'#9cafa2',bravo:'#b05b45',visor:'#9db7ad',relay:'#6d5434',flash:'#ffe7a2',rubber:'#282e2a',brass:'#b68b53',floor:'#878b7d'};
+ const colors={concrete:'#6c7975',steel:'#315951',dark:'#203832',rust:'#a0643e',trim:'#9d9e8d',paint:'#e1b254',black:'#1b2323',amber:'#d9a64c',alpha:'#587c6d',bravo:'#b96543',visor:'#719b98',relay:'#6d5434',flash:'#ffe7a2',rubber:'#17211e',brass:'#ba8f50',floor:'#59665d',weapon:'#38423f',graphite:'#232c2a'};
  const result={};
  const textured=new Set(['concrete','steel','rust','floor','dark']);
  for(const [name,hex] of Object.entries(colors)){
   const m=result[name]=new B.PBRMaterial(name,scene);
   m.albedoColor=B.Color3.FromHexString(hex);
-  m.metallic=['steel','trim','brass','black'].includes(name)?.35:0.03;
-  m.roughness=['steel','brass','visor'].includes(name)?.44:.78;
+  m.metallic=['steel','trim','brass','black','weapon'].includes(name)?.27:0.03;
+  m.roughness=['steel','brass','visor','weapon'].includes(name)?.46:.80;
   m.environmentIntensity=.5;m.directIntensity=1;
   if(['amber','relay','flash','visor'].includes(name))m.emissiveColor=B.Color3.FromHexString(name==='flash'?'#ffcd72':name==='amber'?'#a46724':name==='relay'?'#60441f':'#344b45');
   if(!textured.has(name))continue;
@@ -26,7 +26,7 @@ export function makeMaterials(B,scene){
    c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
   }
   if(name==='steel'||name==='rust'){c.strokeStyle='rgba(20,25,20,.17)';for(let i=0;i<35;i++){let x=rand()*512,y=rand()*512;c.beginPath();c.moveTo(x,y);c.lineTo(x+2+rand()*19,y+1+rand()*7);c.stroke();}}
-  if(name==='floor'){c.strokeStyle='#73776c';c.lineWidth=2;for(let j=0;j<=512;j+=256){c.beginPath();c.moveTo(j,0);c.lineTo(j,512);c.moveTo(0,j);c.lineTo(512,j);c.stroke();}}
+  if(name==='floor'){c.strokeStyle='#838a7e';c.lineWidth=4;for(let j=0;j<=512;j+=256){c.beginPath();c.moveTo(j,0);c.lineTo(j,512);c.moveTo(0,j);c.lineTo(512,j);c.stroke();}}
   texture.update();m.albedoTexture=texture;
   // Convert the grayscale surface to a tiled tangent-space normal map.
   const source=c.getImageData(0,0,512,512).data,norm=new B.DynamicTexture(name+'-normal',{width:512,height:512},scene,true);
@@ -37,7 +37,7 @@ export function makeMaterials(B,scene){
    img.data[i]=(dx/len*.5+.5)*255;img.data[i+1]=(dy/len*.5+.5)*255;img.data[i+2]=(1/len*.5+.5)*255;img.data[i+3]=255;
   }
   nc.putImageData(img,0,0);norm.update();norm.level=.4;m.bumpTexture=norm;
-  if(name==='floor'){texture.uScale=norm.uScale=6;texture.vScale=norm.vScale=5;}
+  if(name==='floor'){texture.uScale=norm.uScale=5;texture.vScale=norm.vScale=4;}
  }
  return result;
 }

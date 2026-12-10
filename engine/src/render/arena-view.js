@@ -7,19 +7,19 @@ export class ArenaView{
   this.engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});
   this.engine.setHardwareScalingLevel(Math.max(1,window.devicePixelRatio/1.5));
   const scene=this.scene=new B.Scene(this.engine);
-  scene.clearColor=new B.Color4(.17,.23,.22,1);
-  scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new B.Color3(.15,.20,.18);
+  scene.clearColor=new B.Color4(.20,.29,.30,1);
+  scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.009;scene.fogColor=new B.Color3(.28,.39,.39);
   this.camera=new B.FreeCamera('operator',new B.Vector3(-18,8,-11),scene);
   this.camera.minZ=.025;this.camera.maxZ=120;this.baseFov=1.16;this.camera.fov=this.baseFov;this.camera.inputs.clear();
   const ambient=new B.HemisphericLight('sky',new B.Vector3(.2,1,-.3),scene);
-  ambient.intensity=.85;ambient.diffuse=new B.Color3(.77,.89,1);ambient.groundColor=new B.Color3(.31,.24,.18);
+  ambient.intensity=.62;ambient.diffuse=new B.Color3(.64,.82,1);ambient.groundColor=new B.Color3(.26,.22,.15);
   const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.38),scene);
-  sun.position=new B.Vector3(18,30,-15);sun.intensity=2.1;sun.diffuse=new B.Color3(1,.88,.73);
+  sun.position=new B.Vector3(18,30,-15);sun.intensity=2.7;sun.diffuse=new B.Color3(1,.83,.62);
   this.shadow=new B.ShadowGenerator(1024,sun);this.sun=sun;this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.003;this.shadow.normalBias=.065;
   this.materials=makeMaterials(B,scene);
   this.floor();
   for(const [i,b] of arena.blocks.entries())this.block(b,i);
-  this.details();this.signage();this.makeRelay();this.landmarks();
+  this.details();this.signage();this.makeRelay();this.landmarks();this.sky();
   this.batchStatic();
   this.actors={};this.traces=[];this.recoil=0;this.flash=0;
   this.models=buildModels(B,scene,this.materials);
@@ -166,6 +166,11 @@ export class ArenaView{
    const lamp=new B.PointLight('service-light',new B.Vector3(sign*9,4.8,sign*10),this.scene);
    lamp.diffuse=new B.Color3(1,.66,.30);lamp.intensity=17;lamp.range=12;
   }
+  // Suspended transmission assembly, above all reachable player positions.
+  const ring=B.MeshBuilder.CreateTorus('suspended antenna',{diameter:5.0,thickness:.15,tessellation:48},this.scene);ring.position.y=5.8;ring.material=this.materials.steel;
+  const ring2=B.MeshBuilder.CreateTorus('signal corona',{diameter:4.7,thickness:.065,tessellation:48},this.scene);ring2.position.y=5.73;ring2.material=this.materials.relay;
+  for(const x of [-2.4,2.4]){this.box('suspension rod',x,7.2,0,.10,2.65,.10,'trim',false);this.box('bus strut',x,8.5,0,.25,.23,13.2,'steel',false);}
+  for(const z of [-2.4,2.4])this.box('receiver module',0,5.75,z,.6,.35,.42,'amber',false);
   this.relayLight=new B.PointLight('relay light',new B.Vector3(0,1.2,0),this.scene);
   this.relayLight.diffuse=new B.Color3(1,.66,.24);this.relayLight.range=8;this.relayLight.intensity=0;
   for(let i=0;i<16;i++){
@@ -173,10 +178,22 @@ export class ArenaView{
    const q=this.box('signal edge',Math.sin(a)*r,.065,Math.cos(a)*r,.25,.13,.13,'relay',false);q.rotation.y=a;
   }
  }
+ sky(){
+  const B=this.B,tex=new B.DynamicTexture('overcast sky',{width:1024,height:512},this.scene,true),c=tex.getContext();
+  const grad=c.createLinearGradient(0,0,0,512);grad.addColorStop(0,'#1c3038');grad.addColorStop(.42,'#526e72');grad.addColorStop(.68,'#9baba2');grad.addColorStop(1,'#66716b');
+  c.fillStyle=grad;c.fillRect(0,0,1024,512);
+  for(let i=0;i<22;i++){
+   const x=(i*173)%1024,y=80+(i*29)%200,r=80+(i*31)%120;
+   const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(215,218,191,.13)');g.addColorStop(1,'rgba(215,218,191,0)');
+   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2);
+  }
+  tex.update();const mat=new B.StandardMaterial('sky material',this.scene);mat.emissiveTexture=tex;mat.disableLighting=true;mat.backFaceCulling=false;mat.fogEnabled=false;
+  const dome=B.MeshBuilder.CreateSphere('sky dome',{diameter:190,segments:24,sideOrientation:B.Mesh.BACKSIDE},this.scene);dome.material=mat;dome.isPickable=false;dome.applyFog=false;dome.infiniteDistance=true;
+ }
  batchStatic(){
   const groups=new Map();
   for(const mesh of this.scene.meshes){
-   if(mesh.parent||!mesh.material||mesh.name==='yard')continue;
+   if(mesh.parent||!mesh.material||mesh.name==='yard'||mesh.name==='sky dome')continue;
    const key=mesh.material.uniqueId+'-'+Boolean(mesh.metadata?.caster);
    if(!groups.has(key))groups.set(key,[]);groups.get(key).push(mesh);
   }
@@ -190,7 +207,7 @@ export class ArenaView{
  }
  quality(level){
   const B=this.B;
-  this.engine.setHardwareScalingLevel(level==='low'?1.7:level==='high'?Math.max(1,window.devicePixelRatio/1.8):Math.max(1.15,window.devicePixelRatio/1.4));
+  this.engine.setHardwareScalingLevel(level==='low'?2:level==='high'?Math.max(1,window.devicePixelRatio/1.8):Math.max(1.15,window.devicePixelRatio/1.4));
   this.sun.shadowEnabled=level!=='low';
   if(level==='high'&&!this.pipeline){
    this.pipeline=new B.DefaultRenderingPipeline('film',true,this.scene,[this.camera]);
@@ -215,8 +232,8 @@ export class ArenaView{
   for(const w of Object.values(this.weapons))w.root.setEnabled(false);
   for(const a of Object.values(this.actors))a.root.setEnabled(false);
   this.camera.fov=this.baseFov;
-  this.camera.position.set(-15+Math.sin(t*.14)*2,6.6,-12+Math.cos(t*.11)*1.8);
-  this.camera.setTarget(new this.B.Vector3(2,1.5,1));
+  this.camera.position.set(-17+Math.sin(t*.14)*1.8,8.2,-11+Math.cos(t*.11)*1.8);
+  this.camera.setTarget(new this.B.Vector3(2,3.3,1));
   this.materials.relay.emissiveColor=this.color('#835422').scale(.75+.25*Math.sin(t*2));
   this.relayLight.intensity=3;
  }
@@ -234,12 +251,13 @@ export class ArenaView{
   for(const [key,model] of Object.entries(this.weapons))model.root.setEnabled(key===this.weaponType&&p.hp>0);
   this.recoil=Math.max(0,this.recoil-dt*7);this.flash=Math.max(0,this.flash-dt);
   const reload=p.reload>0?Math.sin(Math.min(1,p.reload/1.9)*Math.PI):0;
-  w.root.position.set(.25*(1-this.ads)+bob,-.25+.095*this.ads+bob-reload*.18,.68-this.recoil*.09);
+  w.root.position.set(.26*(1-this.ads)+bob,-.27+.105*this.ads+bob-reload*.18,.79-this.recoil*.09);
   w.root.rotation.x=-this.recoil*.13-reload*.32;w.root.rotation.z=reload*.14;
-  w.left.position.y=-reload*.15;w.left.position.z=-reload*.11;w.flash.setEnabled(this.flash>0);
+  w.left.position.y=-reload*.15;w.left.position.z=-reload*.11;if(w.mag)w.mag.position.y=w.magY-reload*.21;w.flash.setEnabled(this.flash>0);
   for(const [pid,a] of Object.entries(s.players)){
+   if(pid===id)continue;
    const model=this.actors[pid]||this.makeActor(pid);
-   model.root.setEnabled(pid!==id&&a.hp>0);model.root.position.set(a.x,a.y||0,a.z);model.root.rotation.y=a.yaw;
+   model.root.setEnabled(a.hp>0);model.root.position.set(a.x,a.y||0,a.z);model.root.rotation.y=a.yaw;
    model.root.scaling.y=1-(a.crouch||0)*.29;
    const swing=Math.sin(s.tick*.19)*Math.min(1,Math.hypot(a.vx||0,a.vz||0)/4)*.50;
    model.legs[0].rotation.x=swing;model.legs[1].rotation.x=-swing;model.chest.rotation.x=-a.pitch*.28;model.head.rotation.x=-a.pitch*.48;
