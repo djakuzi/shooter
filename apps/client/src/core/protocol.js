@@ -22,7 +22,7 @@ export function decode(raw){
   if(!m||m.v!==VERSION)return null;
   if(m.type==='input'){
    const data=parseInput(m.data);
-   return data?{type:m.type,data}:null;
+   return data?{type:m.type,data:{...data,ready:m.data.ready===true}}:null;
   }
   if(m.type==='state'&&validSnapshot(m.data))return {type:m.type,data:m.data};
   if(m.type==='rematch')return {type:m.type,data:null};

@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id);
 const show=(id,v)=>$(id).hidden=!v;
 const label=(id,v)=>{$(id).textContent=v;};
 const canvas=$('arena');
-let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,lastPhase='',signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0;
+let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0;
 function notice(message){
  label('notice',message);show('notice',true);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>show('notice',false),4500);
 }
@@ -23,7 +23,7 @@ function menu(message){
  if(message)notice(message);
 }
 function resetTracking(){
- acc=0;sendAt=0;prevTick=-1;lastEvent=0;lastHp=100;aimRound=-1;lastPhase='';remoteInput=null;remoteAt=0;hitUntil=0;damageUntil=0;
+ started=false;acc=0;sendAt=0;prevTick=-1;lastEvent=0;lastHp=100;aimRound=-1;lastPhase='';remoteInput=null;remoteAt=0;hitUntil=0;damageUntil=0;
 }
 function startMatch(nextMode){
  clearTimeout(linkTimer);mode=nextMode;role=mode==='guest'?'bravo':'alpha';resetTracking();
@@ -44,7 +44,7 @@ function refreshPause(){
  }else{
   label('pause-kicker',mode==='training'?'LOCAL TRAINING':'DIRECT DUEL');
   label('pause-title',waiting?'Link established.':'Engage.');
-  label('pause-info',waiting?'Waiting for the host snapshot.':mode==='training'?'Capture the mouse. Escape releases it.':'Capture the mouse. The round continues while the cursor is released.');
+  label('pause-info',waiting?'Waiting for the host snapshot.':mode==='training'?'Capture the mouse. Escape pauses training.':'Capture the mouse. The round continues while the cursor is released.');
  }
  show('resume',!finished&&!waiting);show('rematch',finished);
 }
@@ -79,7 +79,7 @@ function createPeer(which){
 function connection(which){
  if(!window.RTCPeerConnection){notice('WebRTC is not available in this browser.');return;}
  audio.unlock();mode='connect';signalStage=which==='host'?'host-offer':'guest-answer';
- show('menu',false);show('connect',true);show('outgoing-group',false);show('incoming-group',which==='guest');
+ show('menu',false);show('connect',true);show('signal-action',true);show('outgoing-group',false);show('incoming-group',which==='guest');
  $('incoming').value='';$('outgoing').value='';$('signal-action').disabled=false;
  label('connect-title',which==='host'?'Host duel':'Join duel');
  label('connect-info',which==='host'?'Generate an offer and send it privately to your opponent.':'Paste the offer received from the host, then generate your answer.');
@@ -137,7 +137,7 @@ function updateHud(s,t){
  const active=s.time<=48,inside=q=>Math.hypot(q.x,q.z)<=RELAY.r;
  label('relay-label',!active?'RELAY ONLINE IN '+Math.max(0,Math.ceil(s.time-48))+'S':inside(p)&&inside(other)?'RELAY CONTESTED':inside(p)?'SECURING RELAY':inside(other)?'ENEMY CAPTURING':'RELAY ACTIVE');
  $('own-relay').style.width=(p.relay/5*49)+'%';$('enemy-relay').style.width=(other.relay/5*49)+'%';
- label('announcement',s.phase==='countdown'?'READY / '+Math.max(1,Math.ceil(s.phaseLeft)):s.phase==='intermission'?(s.winner===null?'DRAW':s.winner===role?'ROUND SECURED':'ROUND LOST'):'');
+ label('announcement',s.phase==='countdown'?(s.phaseLeft===2.5?'WAITING FOR OPERATORS':'READY / '+Math.max(1,Math.ceil(s.phaseLeft))):s.phase==='intermission'?(s.winner===null?'DRAW':s.winner===role?'ROUND SECURED':'ROUND LOST'):'');
  if(p.hp<lastHp)damageUntil=t+.22;lastHp=p.hp;
  $('damage').classList.toggle('flash',t<damageUntil);$('reticle').classList.toggle('hit',t<hitUntil);
 }
@@ -149,9 +149,10 @@ function frame(dt,t){
  if(aimRound!==state.round||(state.phase==='countdown'&&lastPhase!=='countdown')){
   input.setAim(state.players[role].yaw);aimRound=state.round;lastHp=100;
  }
- const current=input.read();
+ const current={...input.read(),ready:input.locked};
  if(mode==='host'||mode==='training'){
-  acc+=dt;
+  if(!started&&input.locked&&(mode==='training'||(remoteInput?.ready&&performance.now()-remoteAt<650)))started=true;
+  if(started&&(mode!=='training'||input.locked))acc+=dt;
   while(acc>=RULES.tick){
    const b=mode==='training'?botInput(state):performance.now()-remoteAt<650&&remoteInput?remoteInput:idle(state.players.bravo.yaw,state.players.bravo.pitch);
    step(state,{alpha:current,bravo:b});acc-=RULES.tick;

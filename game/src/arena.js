@@ -3,6 +3,7 @@ export const SPAWNS=Object.freeze([{x:-17,z:0,yaw:Math.PI/2},{x:17,z:0,yaw:-Math
 export const RELAY=Object.freeze({x:0,z:0,r:3.3});
 const pair=(x,z,w,d,h,kind)=>[{x,z,w,d,h,kind},{x:-x,z:-z,w,d,h,kind}];
 export const BLOCKS=Object.freeze([
+  ...pair(-12,0,1.8,3.6,2.7,'barrier'),
   ...pair(-8,-5,4.4,6,3.8,'transformer'),
   ...pair(-8,7.3,5.6,2.4,2.35,'crate'),
   ...pair(-2.8,-10.8,2.8,4.6,4.4,'column'),

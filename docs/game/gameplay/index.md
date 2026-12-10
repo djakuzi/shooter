@@ -5,3 +5,5 @@ A 1v1 first-person duel inside a decommissioned radio plant. One carbine, 6 roun
 First to 3 round wins, 2.5s start countdown, 60s round. Relay activates at 12s. Hold the uncontested central circle for 5 cumulative seconds; contested time does not advance. Eliminations win immediately; timeout compares HP, then relay progress; exact ties replay the round. Between rounds there is a 3s result interval. Training bot uses the same rules.
 
 Art direction: industrial field equipment, weathered concrete, insulated copper busbars, signal lights. Dark green / rust / off-white, functional typographic HUD. All geometry is procedural. Tuning is a starting point, not verified balance.
+
+Spawn screens prevent immediate direct spawn-to-spawn shots. Both operators must engage before the initial countdown starts. Training pauses when the mouse is released.
