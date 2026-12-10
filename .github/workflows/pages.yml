@@ -19,6 +19,15 @@ jobs:
         with:
           node-version: '22'
       - run: npm run verify
+      - name: Archive playable static distribution
+        uses: actions/upload-artifact@v4
+        with:
+          name: dead-relay-v0.1.0
+          path: |
+            dist/
+            scripts/serve.mjs
+            README.md
+          if-no-files-found: error
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
