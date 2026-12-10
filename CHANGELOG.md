@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — Night Shift
+- Authored, reproducible glTF relay assembly; original service halls, cold lighting, refined operator details, spark/casing effects and dynamic muzzle light.
+- Sprint slide, training profiles, match debrief, round history and positional enemy footsteps.
+- Protocol v3 with match epoch input filtering, bounded host-side target rewind and smoothed reconciliation; backwards incompatible.
+- Expanded mechanics, asset and protocol tests.
+
 ## 0.2.0
 - PBR materials and generated normal maps, original articulated operator and three viewmodel designs, industrial detail, lighting and quality presets.
 - Movement acceleration, jumping/crouch, ADS, recoil, two primary kits and pistol, pulse ability, service platforms.

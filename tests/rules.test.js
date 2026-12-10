@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newMatch,step,idle,parseInput,RULES} from '../game/src/rules.js';
-import {moveCircle,rayBox} from '../engine/src/geometry.js';
+import {moveCircle,rayBox,wallDistance} from '../engine/src/geometry.js';
 import {findRoute} from '../game/src/navigation.js';
 import {botInput} from '../game/src/bot.js';
 import {BLOCKS,BOUNDS} from '../game/src/arena.js';
@@ -101,4 +101,27 @@ test('bot navigation builds a clear route to relay from either spawn',()=>{
   const route=findRoute(s.players[id],{x:0,z:0});
   assert.ok(route.length>3);assert.ok(Math.hypot(route.at(-1).x,route.at(-1).z)<1.5);
  }
+});
+
+test('sprint crouch triggers bounded slide and cooldown',()=>{
+ const s=live(),p=s.players.alpha;p.x=-18;p.z=-5;
+ const run={...idle(0),sprint:true,moveZ:1};
+ for(let i=0;i<35;i++)step(s,{alpha:run});
+ assert.ok(p.vz>5.2);
+ step(s,{alpha:{...run,crouch:true}});assert.ok(p.slide>.5&&p.slideCooldown>1);
+ for(let i=0;i<40;i++)step(s,{alpha:{...run,crouch:true}});
+ assert.equal(p.slide,0);assert.ok(p.slideCooldown>0);
+});
+test('match debrief records shots, hits, damage and winning reason',()=>{
+ const s=live();s.players.alpha.x=-5;s.players.bravo.x=5;s.players.bravo.hp=40;
+ step(s,{alpha:{...idle(Math.PI/2),fire:true}});
+ assert.equal(s.stats.alpha.shots,1);assert.equal(s.stats.alpha.hits,1);assert.equal(s.stats.alpha.damage,40);
+ assert.equal(s.stats.alpha.kills,1);assert.equal(s.ledger[0].reason,'elimination');
+});
+test('overhead structure blocks high ray but not ground movement',()=>{
+ const p={x:9,z:14};
+ const roof={x:9,z:14,w:9.2,d:4.7,base:4.875,h:.25};
+ moveCircle(p,1,0,[roof],BOUNDS);assert.ok(p.x>9.9);
+ assert.equal(wallDistance([9,1,14],[0,1,0],[roof]),3.875);
+ assert.equal(wallDistance([9,1,14],[1,0,0],[roof]),Infinity);
 });

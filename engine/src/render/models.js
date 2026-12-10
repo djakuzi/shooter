@@ -65,12 +65,16 @@ export function buildModels(B,scene,materials){
   const chest=node('chest',root);chest.position.y=1.1;
   oval('body armor',chest,color,0,.04,0,.70,.70,.44);
   part('plate carrier',chest,'dark',0,.02,.20,.49,.42,.09);
-  for(let j=0;j<3;j++)part('utility pouch',chest,'rubber',-.16+j*.16,-.08,.27,.13,.20,.09);
+  for(let j=0;j<3;j++){bevel('utility pouch',chest,'rubber',-.16+j*.16,-.08,.27,.13,.20,.09);part('pouch buckle',chest,'trim',-.16+j*.16,-.03,.321,.04,.05,.015);}
+  for(const x of [-.21,.21])part('harness',chest,'graphite',x,.21,.23,.065,.30,.03);
   part('radio pack',chest,'dark',0,.04,-.23,.38,.43,.13);part('identity panel',chest,'amber',0,.19,-.31,.24,.055,.012);
   oval('hip armor',hips,'dark',0,0,0,.53,.27,.35);
   const head=node('head',root);head.position.y=1.69;
   oval('helmet',head,color,0,0,0,.54,.48,.52);
   oval('face shield',head,'visor',0,-.035,.16,.46,.25,.25);
+  bevel('helmet jaw',head,'graphite',0,-.13,.14,.38,.16,.27);
+  for(const sign of [-1,1]){oval('ear protection',head,'rubber',sign*.25,0,0,.10,.27,.25);part('cheek guard',head,'dark',sign*.17,-.10,.19,.075,.15,.13);}
+  part('helmet identification',head,'amber',0,.17,-.23,.14,.035,.02);
   part('helmet stripe',head,'trim',0,.15,.13,.09,.075,.18);
   const legs=[],arms=[];
   for(const sign of [-1,1]){

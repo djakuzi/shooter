@@ -35,4 +35,5 @@ export class GameAudio{
  pulse(local){this.tone(local?310:180,.28,.11,'sine',local?720:95);this.tone(local?620:270,.16,.055,'triangle',local?980:130);}
  reload(){this.noise(.12,.20,2000);this.tone(270,.13,.06,'triangle',90);}
  footstep(){this.noise(.10,.10,420);}
+ remoteStep(enemy,listener){const dx=enemy.x-listener.x,dz=enemy.z-listener.z,d=Math.hypot(dx,dz);if(d>15)return;const pan=Math.sin(Math.atan2(dx,dz)-listener.yaw);this.noise(.13,Math.max(.01,(1-d/15)*.15)*(enemy.crouch>.5?.45:1),380,pan);}
 }

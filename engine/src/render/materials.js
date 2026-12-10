@@ -1,6 +1,6 @@
 // Original, deterministic texture generation. No external texture assets.
 export function makeMaterials(B,scene){
- const colors={concrete:'#6c7975',steel:'#315951',dark:'#203832',rust:'#a0643e',trim:'#9d9e8d',paint:'#e1b254',black:'#1b2323',amber:'#d9a64c',alpha:'#587c6d',bravo:'#b96543',visor:'#719b98',relay:'#6d5434',flash:'#ffe7a2',rubber:'#17211e',brass:'#ba8f50',floor:'#59665d',weapon:'#38423f',graphite:'#232c2a'};
+ const colors={concrete:'#6c7975',steel:'#315951',dark:'#203832',rust:'#a0643e',trim:'#9d9e8d',paint:'#e1b254',black:'#1b2323',amber:'#d9a64c',alpha:'#587c6d',bravo:'#b96543',visor:'#719b98',relay:'#6d5434',flash:'#ffe7a2',rubber:'#17211e',brass:'#ba8f50',floor:'#59665d',weapon:'#38423f',graphite:'#232c2a',cold:'#c8e3e3'};
  const result={};
  const textured=new Set(['concrete','steel','rust','floor','dark']);
  for(const [name,hex] of Object.entries(colors)){
@@ -9,7 +9,7 @@ export function makeMaterials(B,scene){
   m.metallic=['steel','trim','brass','black','weapon'].includes(name)?.27:0.03;
   m.roughness=['steel','brass','visor','weapon'].includes(name)?.46:.80;
   m.environmentIntensity=.5;m.directIntensity=1;
-  if(['amber','relay','flash','visor'].includes(name))m.emissiveColor=B.Color3.FromHexString(name==='flash'?'#ffcd72':name==='amber'?'#a46724':name==='relay'?'#60441f':'#344b45');
+  if(['amber','relay','flash','visor','cold'].includes(name))m.emissiveColor=B.Color3.FromHexString(name==='cold'?'#b9dbe4':name==='flash'?'#ffcd72':name==='amber'?'#a46724':name==='relay'?'#60441f':'#344b45');
   if(!textured.has(name))continue;
   const texture=new B.DynamicTexture(name+'-surface',{width:512,height:512},scene,true);
   const c=texture.getContext();
