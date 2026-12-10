@@ -13,7 +13,7 @@ export class ArenaView{
   ambient.intensity=.78;ambient.diffuse=new B.Color3(.76,.88,.81);ambient.groundColor=new B.Color3(.24,.17,.12);
   const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.38),scene);
   sun.position=new B.Vector3(18,30,-15);sun.intensity=1.65;sun.diffuse=new B.Color3(1,.86,.66);
-  this.shadow=new B.ShadowGenerator(1024,sun);this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.002;this.shadow.normalBias=.035;
+  this.shadow=new B.ShadowGenerator(1024,sun);this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.003;this.shadow.normalBias=.065;
   this.materials={};
   this.mat('concrete','#777e72');this.mat('steel','#34463d');this.mat('dark','#252e29');this.mat('rust','#76523a');
   this.mat('trim','#a9a58c');this.mat('paint','#c3ae78');this.mat('black','#161b19');this.mat('amber','#d9a64c','#bc761d');
@@ -171,7 +171,7 @@ export class ArenaView{
   b('stock',0,-.045,-.38,.13,.12,.21,'dark');b('magazine',0,-.15,-.02,.105,.22,.19,'black');
   b('sight',0,.17,.04,.06,.10,.045,'black');b('front-sight',0,.11,.29,.035,.07,.035,'trim');
   b('serial-plate',.082,.015,-.09,.009,.065,.17,'rust');b('glove',.08,-.13,-.25,.12,.14,.24,'dark');
-  root.setEnabled(false);return root;
+  root.scaling.setAll(.72);root.setEnabled(false);return root;
  }
  shot(e,local){
   const B=this.B;
@@ -194,8 +194,8 @@ export class ArenaView{
   this.weapon.setEnabled(p.hp>0);
   this.recoil=Math.max(0,this.recoil-dt*7);
   const moving=Math.hypot(aim.moveX,aim.moveZ)>.1;
-  const bob=moving?Math.sin(s.tick*.22)*.012:Math.sin(s.tick*.07)*.004;
-  this.weapon.position.set(.26+bob,-.24+bob-(p.reload>0?.15*Math.sin(p.reload/1.35*Math.PI):0),.55-this.recoil*.09);
+  const bob=moving?Math.sin(s.tick*.22)*.009:Math.sin(s.tick*.07)*.003;
+  this.weapon.position.set(.28+bob,-.28+bob-(p.reload>0?.15*Math.sin(p.reload/1.35*Math.PI):0),.68-this.recoil*.08);
   this.weapon.rotation.x=-this.recoil*.10-(p.reload>0?.25:0);
   for(const [pid,a] of Object.entries(s.players)){
    const root=this.actors[pid]||this.makeActor(pid);

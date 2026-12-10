@@ -2,7 +2,7 @@ import {angle,clamp} from '../../../../engine/src/geometry.js';
 import {idle} from '../../../../game/src/rules.js';
 export class Input{
  constructor(canvas){
-  this.canvas=canvas;this.keys=new Set();this.yaw=0;this.pitch=0;this.sensitivity=.0022;this.fire=false;
+  this.canvas=canvas;this.keys=new Set();this.yaw=0;this.pitch=0;this.sensitivity=.0022;this.fire=false;this.lockedAt=0;
   this.abort=new AbortController();const options={signal:this.abort.signal};
   document.addEventListener('keydown',e=>{
    if(!this.locked)return;
@@ -10,13 +10,13 @@ export class Input{
   },options);
   document.addEventListener('keyup',e=>this.keys.delete(e.code),options);
   document.addEventListener('mousemove',e=>{
-   if(!this.locked)return;
+   if(!this.locked||performance.now()-this.lockedAt<150||Math.abs(e.movementX)>300||Math.abs(e.movementY)>300)return;
    this.yaw=angle(this.yaw+e.movementX*this.sensitivity);
    this.pitch=clamp(this.pitch-e.movementY*this.sensitivity,-1.45,1.45);
   },options);
   document.addEventListener('mousedown',e=>{if(this.locked&&e.button===0)this.fire=true;},options);
   document.addEventListener('mouseup',e=>{if(e.button===0)this.fire=false;},options);
-  document.addEventListener('pointerlockchange',()=>{if(!this.locked)this.clear();},options);
+  document.addEventListener('pointerlockchange',()=>{this.clear();if(this.locked)this.lockedAt=performance.now();},options);
   window.addEventListener('blur',()=>this.clear(),options);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear();},options);
  }

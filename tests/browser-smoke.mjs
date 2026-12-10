@@ -24,6 +24,7 @@ try{
  await a.locator('#resume').click();
  await a.waitForFunction(()=>document.pointerLockElement===document.querySelector('#arena'),{},{timeout:15000});
  await a.waitForFunction(()=>document.querySelector('#clock').textContent!=='01:00',{},{timeout:30000});
+ assert.ok(await a.evaluate(()=>Math.abs(BABYLON.EngineStore.LastCreatedScene.activeCamera.rotation.x)<.15),'camera remains level on initial pointer capture');
  await a.screenshot({path:'/tmp/dead-relay-active.png'});
  await a.mouse.down();
  await a.waitForFunction(()=>Number(document.querySelector('#ammo').textContent)<6,{},{timeout:15000});
