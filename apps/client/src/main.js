@@ -202,6 +202,7 @@ try{
  if(matchMedia('(pointer:coarse)').matches&&window.innerWidth<1100)throw Error('DEAD RELAY requires a desktop browser with a mouse and keyboard.');
  if(!window.BABYLON.Engine.isSupported())throw Error('WebGL is not available. Enable hardware acceleration or use another desktop browser.');
  view=new ArenaView(window.BABYLON,canvas,{blocks:BLOCKS,bounds:BOUNDS,relay:RELAY});
+ await view.loadArt();
  input=new Input(canvas);audio=new GameAudio();
  for(let i=0;i<12;i++)$('ammo-pips').append(document.createElement('i'));
  for(const key of ['loadout','sensitivity','fov','quality','volume']){
