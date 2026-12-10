@@ -64,6 +64,7 @@ export class ArenaView{
  }
  block(b,i){
   const {x,z,w,d,h,kind}=b;
+  if(kind==='overhead')return; // represented by the service-hall mesh
   const material=kind==='wall'?'concrete':kind==='crate'?'rust':kind==='barrier'?'concrete':kind==='platform'?'dark':kind==='bulkhead'?'dark':'steel';
   this.box('cover-'+i,x,h/2,z,w,h,d,material);
   if(kind==='bulkhead'){
@@ -200,18 +201,18 @@ export class ArenaView{
   const B=this.B;
   for(const sign of [-1,1]){
    const x=sign*9,z=sign*14;
-   this.box('service hall roof',x,4.0,z,9.2,.25,4.7,'dark');
-   this.box('service hall lip',x,3.83,z-sign*2.35,9.2,.18,.18,'trim',false);
+   this.box('service hall roof',x,5.0,z,9.2,.25,4.7,'dark');
+   this.box('service hall lip',x,4.83,z-sign*2.35,9.2,.18,.18,'trim',false);
    for(let k=0;k<8;k++){
     const dx=-3.9+k*1.1;
-    this.box('ceiling rib',x+dx,3.78,z,.12,.19,4.6,'steel',false);
-    this.box('ceiling strip',x+dx,3.65,z-sign*.8,.055,.06,2.2,'cold',false);
+    this.box('ceiling rib',x+dx,4.78,z,.12,.19,4.6,'steel',false);
+    this.box('ceiling strip',x+dx,4.65,z-sign*.8,.055,.06,2.2,'cold',false);
    }
    for(const q of [-1,1]){
-    this.box('gantry conduit',x+q*4.45,3.61,z,.12,.12,4.6,'rust',false);
-    this.box('hall header',x+q*3.1,3.75,z-sign*2.39,1.3,.16,.08,'amber',false);
+    this.box('gantry conduit',x+q*4.45,4.61,z,.12,.12,4.6,'rust',false);
+    this.box('hall header',x+q*3.1,4.75,z-sign*2.39,1.3,.16,.08,'amber',false);
    }
-   const light=new B.PointLight('hall fluorescent',new B.Vector3(x,3.4,z-sign*.8),this.scene);
+   const light=new B.PointLight('hall fluorescent',new B.Vector3(x,4.4,z-sign*.8),this.scene);
    light.diffuse=new B.Color3(.48,.78,1);light.range=9;light.intensity=13;
    // Painted lane boundaries and an inset cable raceway at floor height.
    for(const dx of [-3.6,3.6])this.box('service lane',x+dx,.015,z,.08,.028,5.2,'paint',false);

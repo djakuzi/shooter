@@ -16,7 +16,7 @@ const canvas=$('arena');
 const setting=(key,fallback)=>{try{return localStorage.getItem('dead-relay-'+key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem('dead-relay-'+key,String(value));}catch{}};
 const prediction=new Prediction();
-let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,aimPhase='',lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0,lastFootstep=0,lastReload=0;
+let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,aimPhase='',lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0,lastFootstep=0,lastReload=0,enemyFootstep=0,combatUntil=0,combatText='',ledgerSize=-1;
 function notice(message){
  label('notice',message);show('notice',true);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>show('notice',false),4500);
 }
@@ -29,7 +29,7 @@ function menu(message){
  if(message)notice(message);
 }
 function resetTracking(){
- prediction.reset();started=false;acc=0;sendAt=0;prevTick=-1;lastEvent=0;lastHp=100;aimRound=-1;aimPhase='';lastPhase='';remoteInput=null;remoteAt=0;hitUntil=0;damageUntil=0;pulseUntil=0;pulseText='';lastRelay=false;lastShotAt=0;lastFootstep=0;lastReload=0;
+ prediction.reset();started=false;acc=0;sendAt=0;prevTick=-1;lastEvent=0;lastHp=100;aimRound=-1;aimPhase='';lastPhase='';remoteInput=null;remoteAt=0;hitUntil=0;damageUntil=0;pulseUntil=0;pulseText='';lastRelay=false;lastShotAt=0;lastFootstep=0;lastReload=0;enemyFootstep=0;combatUntil=0;combatText='';ledgerSize=-1;
 }
 function startMatch(nextMode){
  clearTimeout(linkTimer);mode=nextMode;role=mode==='guest'?'bravo':'alpha';resetTracking();
@@ -43,7 +43,8 @@ function refreshPause(){
  const finished=state?.phase==='finished',waiting=!state;
  show('pause',!input.locked||finished||waiting);
  show('announcement',input.locked&&!finished&&!waiting);
- if(finished){
+ show('match-report',finished);if(finished){
+  const stats=state.stats[role];label('accuracy',stats.shots?Math.round(stats.hits/stats.shots*100)+'%':'—');label('total-damage',stats.damage);label('wins-detail',stats.kills+' / '+stats.captures);
   const won=state.winner===role;
   label('pause-kicker','TRANSMISSION COMPLETE');label('pause-title',won?'Station secured.':'Signal lost.');
   const other=role==='alpha'?'bravo':'alpha';
@@ -143,6 +144,11 @@ function updateHud(s,t){
  const seconds=Math.ceil(s.time);label('clock',String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
  label('network',mode==='training'?'LOCAL / BOT':'P2P / '+(mode==='host'?'HOST':'GUEST')+(peer?.rtt!=null?' · '+peer.rtt+' ms':''));
  label('hp',p.hp);$('health-bar').style.width=p.hp+'%';label('ammo',String(p.ammo).padStart(2,'0'));
+ label('movement-status',p.slide>0?'SLIDING':p.slideCooldown>0?'SLIDE / RECOVERY':p.crouch>.5?'CROUCHED':'FIELD READY');
+ show('combat-feedback',t<combatUntil);label('combat-feedback',combatText);
+ if(ledgerSize!==s.ledger.length||$('round-feed').dataset.epoch!==String(s.epoch)){
+  $('round-feed').replaceChildren(...s.ledger.map(e=>{const el=document.createElement('i');el.className=e.winner===role?'win':e.winner?'loss':'';el.textContent=e.winner===null?'D':e.winner===role?(e.reason==='relay secured'?'R':'W'):'L';el.title=e.reason;return el;}));$('round-feed').dataset.epoch=s.epoch;ledgerSize=s.ledger.length;
+ }
  const w=weaponOf(p);label('weapon-name',w.name);label('mag-size',' / '+String(w.mag).padStart(2,'0'));
  for(let i=0;i<12;i++){const pip=$('ammo-pips').children[i];pip.hidden=i>=w.mag;pip.classList.toggle('loaded',i<p.ammo);}
  label('heading',['N','NE','E','SE','S','SW','W','NW'][((Math.round(input.yaw/(Math.PI/4))+8)%8)]+' / '+String(Math.round((input.yaw*180/Math.PI+360)%360)).padStart(3,'0')+'°');
@@ -172,7 +178,7 @@ function tick(dt){
  if(mode==='host'||mode==='training'){
   if(!started&&input.locked&&(mode==='training'||(remoteInput?.ready&&performance.now()-remoteAt<650)))started=true;
   if(started&&(mode!=='training'||input.locked)){
-   const b=mode==='training'?botInput(state):performance.now()-remoteAt<650&&remoteInput?remoteInput:{...idle(state.players.bravo.yaw,state.players.bravo.pitch),loadout:state.players.bravo.primary};
+   const b=mode==='training'?botInput(state,'bravo',$('difficulty').value):performance.now()-remoteAt<650&&remoteInput?remoteInput:{...idle(state.players.bravo.yaw,state.players.bravo.pitch),loadout:state.players.bravo.primary};
    step(state,{alpha:current,bravo:b},dt);
   }
  }else prediction.predict(current,dt);
@@ -185,14 +191,15 @@ function frame(dt,t){
  syncAim();const current=input.read();
  for(const e of state.events){
   if(e.id<=lastEvent)continue;lastEvent=e.id;
-  if(e.type==='shot'){view.shot(e,role);audio.shot(e.player===role,e.weapon,e.from,state.players[role]);if(e.player===role&&e.target){hitUntil=t+.17;audio.hit();}}
-  if(e.type==='round')audio.round(e.winner===role);
+  if(e.type==='shot'){view.shot(e,role);audio.shot(e.player===role,e.weapon,e.from,state.players[role]);if(e.player===role&&e.target){hitUntil=t+.17;combatUntil=t+.55;combatText='HIT / '+e.damage;audio.hit();}}
+  if(e.type==='round'){audio.round(e.winner===role);combatUntil=t+1.3;combatText=e.reason.toUpperCase();}
   if(e.type==='pulse'){audio.pulse(e.player===role);pulseUntil=t+1.6;pulseText=e.player===role?(e.sector<0?'NO CONTACT':'CONTACT / '+['N','NE','E','SE','S','SW','W','NW'][e.sector]):'ENEMY SIGNAL DETECTED';}
  }
  if(state.phase==='finished'&&input.locked)input.release();
  if(state.phase!==lastPhase)refreshPause();
  prevTick=state.tick;lastPhase=state.phase;
  const own=state.players[role];if(state.phase==='live'&&own.hp>0&&Math.hypot(own.vx,own.vz)>1.4&&Math.abs(own.vy)<.12&&t-lastFootstep>(own.crouch>.5?.52:.32)){audio.footstep();lastFootstep=t;}
+ const enemy=state.players[role==='alpha'?'bravo':'alpha'];if(state.phase==='live'&&enemy.hp>0&&Math.hypot(enemy.vx,enemy.vz)>1.4&&Math.abs(enemy.vy)<.12&&t-enemyFootstep>(enemy.crouch>.5?.54:.34)){audio.remoteStep(enemy,own);enemyFootstep=t;}
  if(own.reload>0&&lastReload===0)audio.reload();lastReload=own.reload;
  if(state.time<=48&&state.phase==='live'&&!lastRelay){audio.pulse(true);lastRelay=true;}if(state.phase==='countdown')lastRelay=false;
  view.match(mode==='guest'?prediction.render(state,role,performance.now()):state,role,current,dt);updateHud(state,t);
@@ -205,7 +212,7 @@ try{
  await view.loadArt();
  input=new Input(canvas);audio=new GameAudio();
  for(let i=0;i<12;i++)$('ammo-pips').append(document.createElement('i'));
- for(const key of ['loadout','sensitivity','fov','quality','volume']){
+ for(const key of ['loadout','difficulty','sensitivity','fov','quality','volume']){
   const el=$(key),value=setting(key,el.value);
   if(el.tagName==='SELECT'&&!Array.from(el.options).some(o=>o.value===value))continue;
   if(el.type==='range'&&(!Number.isFinite(Number(value))||Number(value)<Number(el.min)||Number(value)>Number(el.max)))continue;
@@ -214,7 +221,7 @@ try{
  $('sound').checked=setting('sound','true')==='true';
  input.loadout=$('loadout').value;input.sensitivity=.0006+Number($('sensitivity').value)*.0004;
  audio.volume=Number($('volume').value)/100;audio.enabled=$('sound').checked;view.baseFov=Number($('fov').value)*Math.PI/180;view.quality($('quality').value);
- $('loadout').onchange=e=>{input.loadout=e.target.value;save('loadout',e.target.value);};
+ $('loadout').onchange=e=>{input.loadout=e.target.value;save('loadout',e.target.value);};$('difficulty').onchange=e=>save('difficulty',e.target.value);
  $('fov').oninput=e=>{view.baseFov=Number(e.target.value)*Math.PI/180;save('fov',e.target.value);};
  $('quality').onchange=e=>{view.quality(e.target.value);save('quality',e.target.value);};
  show('boot',false);menu();new FixedClock(tick).start();view.start(frame);
