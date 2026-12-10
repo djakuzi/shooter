@@ -7,3 +7,5 @@ Pause menu offers mouse sensitivity, vertical FOV, graphics Low/Medium/High, vol
 Desktop preferences persist in localStorage. High profile enables FXAA and restrained bloom; Low reduces render resolution and disables shadow rendering. Quality profiles do not change simulation or hitboxes.
 
 Night Shift adds difficulty selection for training, slide state, damage feedback, compact round ledger and final accuracy/damage/elimination/relay debrief. Enemy footsteps use distance and stereo direction; not a full acoustic occlusion model.
+
+Network options: AUTO (two public STUN providers), LAN (same network) or TURN (user-supplied trusted relay and temporary credentials). Status reports complete/partial ICE and candidate types without printing addresses. Restart connection discards old codes; a failed connection returns to the lobby for retry. Browser smoke uses explicit LAN and native RTC; stalled STUN is covered with deterministic unit tests, not external network certification.
