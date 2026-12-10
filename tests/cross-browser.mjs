@@ -34,5 +34,5 @@ try{
  await a.waitForFunction(()=>window.received.some(m=>m.type==='rematch'),{},{timeout:10000});
  await b.evaluate(()=>window.peer.close());
  await a.waitForFunction(()=>window.linkClosed,{},{timeout:15000});
- console.log('Cross-browser WebRTC: Chromium ↔ Firefox, two v2 data channels, input, snapshot, reliable control and disconnect passed (local host ICE).');
+ console.log('Cross-browser WebRTC: Chromium ↔ Firefox, two v3 data channels, input, snapshot, reliable control and disconnect passed (local host ICE).');
 }finally{await Promise.allSettled([chrome?.close(),fox?.close()]);server.kill();}

@@ -20,6 +20,7 @@ try{
   await p.goto(url,{waitUntil:'domcontentloaded',timeout:90000});await p.locator('#menu:not([hidden])').waitFor({timeout:90000});return p;
  }
  let a=await page();await a.screenshot({path:'/tmp/dead-relay-menu.png'});
+ assert.equal(await a.evaluate(()=>BABYLON.EngineStore.LastCreatedScene.metadata.relayAsset),'gltf');
  await a.locator('#training').click();await a.locator('#hud:not([hidden])').waitFor();
  await a.locator('#pause:not([hidden])').waitFor();await a.screenshot({path:'/tmp/dead-relay-training.png'});
  await a.locator('#resume').click();

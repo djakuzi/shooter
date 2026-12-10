@@ -7,9 +7,9 @@ Play: https://djakuzi.github.io/shooter/
 Local development: Node.js 22+, run `npm run dev`, open http://localhost:8080. Or extract the CI archive and run `node scripts/serve.mjs dist`. Babylon runtime is pinned to a CDN; internet required on first load. No npm dependencies needed for runtime.
 
 Choose primary kit, then train or host/join. Host sends offer, guest generates answer, host accepts. Both enter arena to start.
-WASD movement, Shift sprint, Space jump, Ctrl crouch, RMB aim, LMB shoot, R reload, 1/2 switch weapon, Q signal pulse, Esc menu. Relay activates at 12s; 5 cumulative seconds uncontested control wins.
+WASD movement, Shift sprint, Space jump, Ctrl crouch, Shift+Ctrl while moving slide, RMB aim, LMB shoot, R reload, 1/2 switch weapon, Q signal pulse, Esc menu. Relay activates at 12s; 5 cumulative seconds uncontested control wins.
 
-No owned game/signaling server. STUN helps peers discover routes; restrictive NAT/firewalls can prevent direct connection without TURN. Protocol v2 is incompatible with v1 codes. Host is trusted, not cheat-resistant. Guest prediction/interpolation reduce perceived latency, but no hit rewind.
+No owned game/signaling server. STUN helps peers discover routes; restrictive NAT/firewalls can prevent direct connection without TURN. Protocol v3 is incompatible with v1/v2 codes. Host is trusted, not cheat-resistant. Guest prediction/interpolation and bounded 200ms hit rewind reduce perceived latency; balance is not yet independently measured.
 
 ## Development
 `npm run verify` runs syntax, unit tests and static build. See [contributing](CONTRIBUTING.md), [architecture](docs/project/architecture/index.md), [design](docs/game/gameplay/index.md), [v0.2 plan](docs/project/workflow/sections/v02-plan.md), [release checks](docs/project/workflow/sections/release.md).

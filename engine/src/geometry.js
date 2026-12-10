@@ -16,13 +16,14 @@ export function rayBox(origin,dir,min,max){
 export function wallDistance(origin,dir,blocks){
   let hit=Infinity;
   for(const b of blocks){
-    hit=Math.min(hit,rayBox(origin,dir,[b.x-b.w/2,0,b.z-b.d/2],[b.x+b.w/2,b.h,b.z+b.d/2]));
+    hit=Math.min(hit,rayBox(origin,dir,[b.x-b.w/2,b.base||0,b.z-b.d/2],[b.x+b.w/2,(b.base||0)+b.h,b.z+b.d/2]));
   }
   return hit;
 }
 export function blocked(x,z,r,blocks,bounds){
   if(Math.abs(x)>bounds.x-r||Math.abs(z)>bounds.z-r)return true;
   return blocks.some(b=>{
+    if(b.base>=4.5)return false; // roof above reachable head height
     const dx=x-clamp(x,b.x-b.w/2,b.x+b.w/2);
     const dz=z-clamp(z,b.z-b.d/2,b.z+b.d/2);
     return dx*dx+dz*dz<r*r;
