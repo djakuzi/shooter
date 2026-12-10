@@ -27,6 +27,10 @@ try{
  await a.waitForFunction(()=>document.querySelector('#clock').textContent!=='01:00',{},{timeout:60000});
  assert.ok(await a.evaluate(()=>Math.abs(BABYLON.EngineStore.LastCreatedScene.activeCamera.rotation.x)<.15),'camera remains level on initial pointer capture');
  await a.screenshot({path:'/tmp/dead-relay-active.png'});
+ const start=await a.evaluate(()=>BABYLON.EngineStore.LastCreatedScene.activeCamera.position.asArray());
+ await a.keyboard.down('w');await a.waitForFunction(pos=>{const c=BABYLON.EngineStore.LastCreatedScene.activeCamera.position;return Math.hypot(c.x-pos[0],c.z-pos[2])>.25;},start,{timeout:30000});await a.keyboard.up('w');
+ const fov=await a.evaluate(()=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov);
+ await a.mouse.down({button:'right'});await a.waitForFunction(f=>BABYLON.EngineStore.LastCreatedScene.activeCamera.fov<f*.9,fov,{timeout:30000});await a.mouse.up({button:'right'});
  await a.keyboard.down('q');await a.waitForFunction(()=>document.querySelector('#pulse-status').classList.contains('active'),{},{timeout:45000});await a.keyboard.up('q');
  await a.keyboard.down('2');await a.waitForFunction(()=>document.querySelector('#weapon-name').textContent==='SIGNAL-7',{},{timeout:45000});await a.keyboard.up('2');
  await a.keyboard.down('1');await a.waitForFunction(()=>document.querySelector('#weapon-name').textContent==='M-09 CARBINE',{},{timeout:45000});await a.keyboard.up('1');
@@ -67,5 +71,5 @@ try{
  });
  await b.locator('#leave').click();await a.locator('#menu:not([hidden])').waitFor({timeout:45000});
  assert.deepEqual(errors,[]);
- console.log('Browser smoke: Babylon rendering, actual training pointer lock, fire/reload, two local WebRTC peers, simulated dual readiness, guest fire, snapshot and disconnect passed.');
+ console.log('Browser smoke: Babylon rendering, actual training pointer lock, movement/ADS, pulse/weapon switch, fire/reload, two local WebRTC peers, simulated dual readiness, guest fire, snapshot and disconnect passed.');
 }finally{await browser?.close();server.kill();}

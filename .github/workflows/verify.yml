@@ -32,3 +32,14 @@ jobs:
           name: browser-smoke
           path: /tmp/dead-relay-*.png
           if-no-files-found: ignore
+  cross-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock playwright@1.65.2
+      - run: npx playwright install --with-deps chromium firefox
+      - run: node tests/cross-browser.mjs

@@ -17,6 +17,7 @@ export class Peer{
   channel.onmessage=e=>{if(this.closed)return;const msg=decode(e.data);if(msg&&((key==='control'&&msg.type==='rematch')||(key==='state'&&msg.type!=='rematch')))this.callbacks.onMessage(msg);};
   channel.onclose=()=>this.close('Peer disconnected.');
   channel.onerror=()=>this.close('Data channel error.');
+  if(channel.readyState==='open')channel.onopen();
  }
  async gather(){
   if(this.pc.iceGatheringState==='complete')return;
