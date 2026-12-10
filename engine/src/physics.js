@@ -3,7 +3,7 @@ const overlap=(x,z,r,b)=>{
  const dx=x-clamp(x,b.x-b.w/2,b.x+b.w/2),dz=z-clamp(z,b.z-b.d/2,b.z+b.d/2);
  return dx*dx+dz*dz<r*r;
 };
-export function supportHeight(x,z,ceiling,blocks,r=.30){
+export function supportHeight(x,z,ceiling,blocks,r=.44){
  let h=0;
  for(const b of blocks)if(b.h<=ceiling+.001&&b.h>h&&overlap(x,z,r,b))h=b.h;
  return h;
