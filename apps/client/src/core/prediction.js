@@ -14,7 +14,7 @@ export class Prediction{
   else this.pending=[];
   if(before&&s.phase==='live'){
    const delta=Math.hypot(before.x-this.local.x,before.y-this.local.y,before.z-this.local.z);
-   if(delta<.65){for(const k of ['x','y','z'])this.offset[k]+=before[k]-this.local[k];}else this.offset={x:0,y:0,z:0};
+   if(delta<.65){for(const k of ['x','y','z'])this.offset[k]+=before[k]-this.local[k];const length=Math.hypot(this.offset.x,this.offset.y,this.offset.z);if(length>.65)for(const k of ['x','y','z'])this.offset[k]*=.65/length;}else this.offset={x:0,y:0,z:0};
   }
   this.history.push({s,now});
   if(this.history.length>8)this.history.shift();

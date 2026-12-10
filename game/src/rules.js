@@ -73,9 +73,9 @@ function pulse(s,p,i){
 }
 export function step(s,inputs={},dt=RULES.tick){
  if(s.phase==='finished')return;
- s.tick++;
  let history=histories.get(s);if(!history){history=new RewindHistory();histories.set(s,history);}
- history.record(s);
+ history.record(s); // Capture the exact published pose before advancing the tick.
+ s.tick++;
  if(s.phase!=='live'){
   if(s.phase==='countdown')for(const id of IDS){
    const p=s.players[id],i=parseInput(inputs[id]);

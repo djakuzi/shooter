@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newMatch,step,idle,parseInput,RULES} from '../game/src/rules.js';
-import {moveCircle,rayBox} from '../engine/src/geometry.js';
+import {moveCircle,rayBox,wallDistance} from '../engine/src/geometry.js';
 import {findRoute} from '../game/src/navigation.js';
 import {botInput} from '../game/src/bot.js';
 import {BLOCKS,BOUNDS} from '../game/src/arena.js';
@@ -122,4 +122,6 @@ test('overhead structure blocks high ray but not ground movement',()=>{
  const p={x:9,z:14};
  const roof={x:9,z:14,w:9.2,d:4.7,base:4.875,h:.25};
  moveCircle(p,1,0,[roof],BOUNDS);assert.ok(p.x>9.9);
+ assert.equal(wallDistance([9,1,14],[0,1,0],[roof]),3.875);
+ assert.equal(wallDistance([9,1,14],[1,0,0],[roof]),Infinity);
 });

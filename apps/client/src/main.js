@@ -146,8 +146,9 @@ function updateHud(s,t){
  label('hp',p.hp);$('health-bar').style.width=p.hp+'%';label('ammo',String(p.ammo).padStart(2,'0'));
  label('movement-status',p.slide>0?'SLIDING':p.slideCooldown>0?'SLIDE / RECOVERY':p.crouch>.5?'CROUCHED':'FIELD READY');
  show('combat-feedback',t<combatUntil);label('combat-feedback',combatText);
- if(ledgerSize!==s.ledger.length||$('round-feed').dataset.epoch!==String(s.epoch)){
-  $('round-feed').replaceChildren(...s.ledger.map(e=>{const el=document.createElement('i');el.className=e.winner===role?'win':e.winner?'loss':'';el.textContent=e.winner===null?'D':e.winner===role?(e.reason==='relay secured'?'R':'W'):'L';el.title=e.reason;return el;}));$('round-feed').dataset.epoch=s.epoch;ledgerSize=s.ledger.length;
+ const ledgerKey=s.ledger.length+':'+s.ledger.map(e=>e.round+e.winner+e.reason).join('|');
+ if(ledgerSize!==ledgerKey||$('round-feed').dataset.epoch!==String(s.epoch)){
+  $('round-feed').replaceChildren(...s.ledger.map(e=>{const el=document.createElement('i');el.className=e.winner===role?'win':e.winner?'loss':'';el.textContent=e.winner===null?'D':e.winner===role?(e.reason==='relay secured'?'R':'W'):'L';el.title=e.reason;return el;}));$('round-feed').dataset.epoch=s.epoch;ledgerSize=ledgerKey;
  }
  const w=weaponOf(p);label('weapon-name',w.name);label('mag-size',' / '+String(w.mag).padStart(2,'0'));
  for(let i=0;i<12;i++){const pip=$('ammo-pips').children[i];pip.hidden=i>=w.mag;pip.classList.toggle('loaded',i<p.ammo);}

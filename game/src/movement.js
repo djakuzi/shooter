@@ -6,7 +6,8 @@ export const eye=p=>feet(p)+eyeHeight(p);
 export function movement(p,i,dt){
  p.yaw=i.yaw;p.pitch=i.pitch;
  p.slide=Math.max(0,(p.slide||0)-dt);p.slideCooldown=Math.max(0,(p.slideCooldown||0)-dt);
- const onGround=Math.abs(p.vy||0)<.02;
+ const groundTop=Math.max(0,...BLOCKS.filter(b=>b.walkable&&b.h<=(p.y||0)+.08&&Math.abs(p.x-b.x)<=b.w/2+.24&&Math.abs(p.z-b.z)<=b.d/2+.24).map(b=>b.h));
+ const onGround=Math.abs(p.vy||0)<.02&&(p.y||0)<=groundTop+.02;
  if(i.crouch&&!p.crouchHeld&&i.sprint&&onGround&&Math.hypot(p.vx||0,p.vz||0)>5.2&&p.slideCooldown===0){p.slide=.58;p.slideCooldown=1.6;}
  p.crouchHeld=!!i.crouch;
  if(i.jump||i.aim)p.slide=0;
