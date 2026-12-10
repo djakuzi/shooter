@@ -35,9 +35,13 @@
   <p id="connect-info"></p>
   <div id="incoming-group"><label for="incoming" id="incoming-label">Connection code</label><textarea id="incoming" spellcheck="false" placeholder="Paste the full code here"></textarea></div>
   <div id="outgoing-group" hidden><label for="outgoing" id="outgoing-label">Your code</label><textarea id="outgoing" readonly spellcheck="false"></textarea><button id="copy" class="secondary">Copy code</button></div>
-  <button id="signal-action" class="primary">Generate code</button>
+  <details id="ice-settings" class="ice-settings"><summary>Network options</summary>
+   <label for="ice-mode">Connection mode</label><select id="ice-mode"><option value="auto">AUTO / INTERNET (STUN)</option><option value="lan">LAN / SAME NETWORK</option><option value="turn">TURN / OWN RELAY</option></select>
+   <div id="turn-fields" hidden><label for="turn-url">TURN URL</label><input id="turn-url" placeholder="turns:relay.example:443?transport=tcp" autocomplete="off" spellcheck="false"><label for="turn-user">Temporary username</label><input id="turn-user" autocomplete="off" spellcheck="false"><label for="turn-secret">Temporary credential</label><input id="turn-secret" type="password" autocomplete="off"><p class="small">Use your own trusted TURN service. Credentials stay in this session and are not included in the connection code.</p></div>
+  </details>
+  <button id="signal-action" class="primary">Generate code</button><button id="restart-link" class="secondary" hidden>Restart connection</button>
   <p id="connection-status" class="signal-status" role="status"></p>
-  <p class="small">Share codes privately. Direct ICE connections may fail on restrictive networks.</p>
+  <p class="small">Share codes privately. AUTO tries public STUN. LAN skips STUN. Restrictive networks may need your own TURN relay.</p>
  </div>
 </section>
 <section id="hud" hidden aria-label="Match HUD">
