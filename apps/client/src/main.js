@@ -36,6 +36,7 @@ function refreshPause(){
  if(!['training','host','guest'].includes(mode))return;
  const finished=state?.phase==='finished',waiting=!state;
  show('pause',!input.locked||finished||waiting);
+ show('announcement',input.locked&&!finished&&!waiting);
  if(finished){
   const won=state.winner===role;
   label('pause-kicker','TRANSMISSION COMPLETE');label('pause-title',won?'Station secured.':'Signal lost.');

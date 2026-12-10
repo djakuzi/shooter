@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newMatch,step,idle,parseInput,RULES} from '../game/src/rules.js';
 import {moveCircle,rayBox} from '../engine/src/geometry.js';
+import {botInput} from '../game/src/bot.js';
 import {BLOCKS,BOUNDS} from '../game/src/arena.js';
 const live=()=>{const s=newMatch();s.phase='live';return s;};
 test('invalid input rejected and finite values clamped',()=>{
@@ -50,4 +51,9 @@ test('countdown locks motion and resets round state',()=>{
  const s=newMatch(),x=s.players.alpha.x;
  step(s,{alpha:{...idle(),moveZ:1}});assert.equal(s.players.alpha.x,x);
  for(let i=0;i<151;i++)step(s);assert.equal(s.phase,'live');
+});
+
+test('training bot can finish a round against an idle operator',()=>{
+ const s=live();for(let i=0;i<3601&&s.phase==='live';i++)step(s,{alpha:idle(s.players.alpha.yaw),bravo:botInput(s)});
+ assert.equal(s.score.bravo,1);
 });

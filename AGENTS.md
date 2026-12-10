@@ -9,3 +9,5 @@ Start with README and CONTRIBUTING. Read the applicable local AGENTS and skills 
 - .ai-core: scoped agent skills; .github: verification and PR template.
 
 Game imports only engine geometry, engine does not import game or client. Client consumes both; transport is isolated from game rules. No hidden changes to contracts; update docs and tests with behavior changes. Prefer small feature branches from development and PRs with actual verification. No assertion of passing visual or network tests without evidence. Do not add a framework or service without a concrete need.
+
+Local skill marketplaces follow Blind: .ai-core/.claude-plugin/marketplace.json and .agents/plugins/marketplace.json. Plugins can be installed from the local marketplace; activation is not assumed. Read SKILL.md directly when unavailable. See docs/project/agents/rules/skillRule.md.

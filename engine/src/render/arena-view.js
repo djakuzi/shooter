@@ -5,7 +5,7 @@ export class ArenaView{
   this.engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:false});
   this.engine.setHardwareScalingLevel(Math.max(1,window.devicePixelRatio/1.5));
   const scene=this.scene=new B.Scene(this.engine);
-  scene.clearColor=new B.Color4(.055,.078,.073,1);
+  scene.clearColor=new B.Color4(.17,.23,.22,1);
   scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.012;scene.fogColor=new B.Color3(.15,.20,.18);
   this.camera=new B.FreeCamera('operator',new B.Vector3(-18,8,-11),scene);
   this.camera.minZ=.04;this.camera.maxZ=120;this.camera.fov=1.16;this.camera.inputs.clear();
@@ -13,7 +13,7 @@ export class ArenaView{
   ambient.intensity=.78;ambient.diffuse=new B.Color3(.76,.88,.81);ambient.groundColor=new B.Color3(.24,.17,.12);
   const sun=new B.DirectionalLight('sun',new B.Vector3(-.5,-1,.38),scene);
   sun.position=new B.Vector3(18,30,-15);sun.intensity=1.65;sun.diffuse=new B.Color3(1,.86,.66);
-  this.shadow=new B.ShadowGenerator(1024,sun);this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.001;
+  this.shadow=new B.ShadowGenerator(1024,sun);this.shadow.usePercentageCloserFiltering=true;this.shadow.bias=.002;this.shadow.normalBias=.035;
   this.materials={};
   this.mat('concrete','#777e72');this.mat('steel','#34463d');this.mat('dark','#252e29');this.mat('rust','#76523a');
   this.mat('trim','#a9a58c');this.mat('paint','#c3ae78');this.mat('black','#161b19');this.mat('amber','#d9a64c','#bc761d');
@@ -21,7 +21,7 @@ export class ArenaView{
   this.mat('relay','#5d4c32','#5c421f');this.mat('flash','#ffe7a2','#ffb54d');
   this.floor();
   for(const [i,b] of arena.blocks.entries())this.block(b,i);
-  this.details();this.makeRelay();
+  this.details();this.signage();this.makeRelay();
   this.actors={};this.traces=[];this.recoil=0;
   this.weapon=this.makeWeapon();
   this.resize=()=>this.engine.resize();window.addEventListener('resize',this.resize);
@@ -111,6 +111,22 @@ export class ArenaView{
    this.box('overhead',x,8.2,0,.3,.4,34,'steel',false);
    for(const z of [-10,0,10])this.box('overhead-lamp',x,8,z,.85,.1,1.4,'amber',false);
   }
+ }
+ signage(){
+  const B=this.B;
+  const sign=(text,sub,x,z,rotation)=>{
+   const tex=new B.DynamicTexture('station-sign-'+text,{width:512,height:160},this.scene,false);
+   const c=tex.getContext();c.fillStyle='#28372f';c.fillRect(0,0,512,160);
+   c.strokeStyle='#a5a58e';c.lineWidth=4;c.strokeRect(4,4,504,152);
+   c.fillStyle='#d9ab57';c.fillRect(18,18,8,124);c.fillStyle='#dedbc5';c.font='bold 62px Arial';c.fillText(text,42,82);
+   c.font='24px monospace';c.fillStyle='#b9bca6';c.fillText(sub,45,124);tex.update();
+   const mat=new B.StandardMaterial('sign-material-'+text,this.scene);mat.diffuseTexture=tex;mat.emissiveColor=new B.Color3(.16,.18,.13);mat.specularColor=B.Color3.Black();
+   const mesh=B.MeshBuilder.CreatePlane('station sign',{width:4.6,height:1.44},this.scene);mesh.position.set(x,4.0,z);mesh.rotation.y=rotation;mesh.material=mat;
+  };
+  sign('STATION 09','TRANSMISSION / YARD',0,16.79,0);
+  sign('STATION 09','TRANSMISSION / YARD',0,-16.79,Math.PI);
+  sign('SECTOR A','MAINTENANCE ACCESS',-13,16.79,0);
+  sign('SECTOR B','MAINTENANCE ACCESS',13,-16.79,Math.PI);
  }
  makeRelay(){
   const B=this.B,r=this.arena.relay.r;

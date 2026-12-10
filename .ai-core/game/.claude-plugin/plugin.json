@@ -1,0 +1,9 @@
+{
+  "name": "dead-relay-game",
+  "displayName": "Dead Relay Game Skills",
+  "version": "0.1.0",
+  "description": "Duel rules, bot and simulation skills.",
+  "author": {
+    "name": "djakuzi"
+  }
+}
