@@ -17,12 +17,12 @@ const canvas=$('arena');
 const setting=(key,fallback)=>{try{return localStorage.getItem('dead-relay-'+key)??fallback;}catch{return fallback;}};
 const save=(key,value)=>{try{localStorage.setItem('dead-relay-'+key,String(value));}catch{}};
 const prediction=new Prediction();
-let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,aimPhase='',lastPhase='',started=false,signalStage='',noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0,lastFootstep=0,lastReload=0,enemyFootstep=0,combatUntil=0,combatText='',ledgerSize=-1;
+let view,input,audio,peer=null,mode='menu',role='alpha',state=null,remoteInput=null,remoteAt=0,acc=0,sendAt=0,prevTick=-1,lastEvent=0,lastHp=100,aimRound=-1,aimPhase='',lastPhase='',started=false,signalStage='',signalAttempt=0,linkFailed=false,noticeTimer,linkTimer,hitUntil=0,damageUntil=0,pulseUntil=0,pulseText='',lastRelay=false,lastShotAt=0,lastFootstep=0,lastReload=0,enemyFootstep=0,combatUntil=0,combatText='',ledgerSize=-1;
 function notice(message){
  label('notice',message);show('notice',true);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>show('notice',false),4500);
 }
 function clearPeer(){
- clearTimeout(linkTimer);const old=peer;peer=null;old?.close();
+ signalAttempt++;clearTimeout(linkTimer);const old=peer;peer=null;old?.close();
 }
 function menu(message){
  clearPeer();$('turn-secret').value='';$('turn-user').value='';$('turn-url').value='';input?.release();mode='menu';state=null;
@@ -63,18 +63,34 @@ function resetMatch(){
  state=newMatch(state.epoch+1);resetTracking();input.setAim(state.players[role].yaw);refreshPause();
 }
 function iceOptions(){return {mode:$('ice-mode').value,url:$('turn-url').value,username:$('turn-user').value,credential:$('turn-secret').value};}
+function showLinkFailure(reason){
+ linkFailed=true;clearTimeout(linkTimer);show('restart-link',true);
+ const hasCode=!!$('outgoing').value;
+ if(hasCode){show('outgoing-group',true);show('signal-action',false);$('incoming').readOnly=true;
+  label('connect-info',signalStage.startsWith('guest')?'Your answer is preserved. If the host has not applied it yet, send it now. If the link cannot recover, both players must exchange fresh codes.':'Your codes are preserved. If the link cannot recover, start a fresh exchange on both devices.');
+ }
+ label('connection-status',reason+(hasCode?' · CODES KEPT':' · RETRY OR START FRESH'));
+}
+function showIceDiagnostics(d){
+ const counts=c=>'host '+c.host+' / public '+(c.srflx+c.prflx)+' / relay '+c.relay;
+ label('ice-diagnostics','RTC '+d.connection+' · ICE '+d.ice+' · GATHER '+d.gathering+' · SIGNAL '+d.signaling+' | LOCAL '+counts(d.local)+' | REMOTE '+counts(d.remote));
+ show('ice-diagnostics',true);
+}
 function createPeer(which){
- clearPeer();
  let p;
  p=new Peer({
   ice:iceOptions(),
   onStatus:status=>{
    if(peer!==p)return;
-   if(mode==='connect'&&['connecting','disconnected','failed'].includes(status))label('connection-status','LINK / '+status.toUpperCase());
-   if(status==='disconnected')notice('Connection interrupted. Waiting for recovery.');
+   if(mode==='connect'){
+    if(status==='failed'){showLinkFailure('ICE CHECK FAILED');return;}
+    if(status==='disconnected'){if(!linkFailed&&signalStage==='host-wait')label('connection-status','LINK INTERRUPTED / WAITING FOR RECOVERY');return;}
+    if(status==='connecting'&&signalStage==='host-wait'&&!linkFailed)label('connection-status','NEGOTIATING DIRECT LINK…');
+   }else if(status==='disconnected')notice('Connection interrupted. Waiting for recovery.');
   },
+  onDiagnostics:d=>{if(peer===p&&mode==='connect')showIceDiagnostics(d);},
   onOpen:()=>{if(peer===p&&mode==='connect')startMatch(which);},
-  onClose:reason=>{if(peer!==p)return;if(mode==='connect'){peer=null;connection(which);label('connection-status',reason+' Try another ICE mode or network.');}else menu(reason);},
+  onClose:reason=>{if(peer!==p)return;if(mode==='connect'){peer=null;showLinkFailure(reason);}else menu(reason);},
   onMessage:m=>{
    if(peer!==p)return;
    if(mode==='host'&&m.type==='input'&&m.data.epoch===state?.epoch&&(!remoteInput||m.data.seq>=remoteInput.seq)){remoteInput=m.data;remoteAt=performance.now();}
@@ -92,9 +108,9 @@ function createPeer(which){
 }
 function connection(which){
  if(!window.RTCPeerConnection){notice('WebRTC is not available in this browser.');return;}
- clearPeer();audio.unlock();mode='connect';signalStage=which==='host'?'host-offer':'guest-answer';
+ clearPeer();linkFailed=false;audio.unlock();mode='connect';signalStage=which==='host'?'host-offer':'guest-answer';
  show('menu',false);show('connect',true);show('signal-action',true);show('outgoing-group',false);show('incoming-group',which==='guest');
- $('incoming').value='';$('outgoing').value='';$('signal-action').disabled=false;show('restart-link',false);show('ice-settings',true);$('ice-settings').open=false;$('ice-mode').disabled=false;
+ $('incoming').value='';$('incoming').readOnly=false;$('outgoing').value='';$('signal-action').disabled=false;show('ice-diagnostics',false);show('restart-link',false);show('ice-settings',true);$('ice-settings').open=false;$('ice-mode').disabled=false;
  label('connect-title',which==='host'?'Host duel':'Join duel');
  label('connect-info',which==='host'?'Generate an offer and send it privately to your opponent.':'Paste the offer received from the host, then generate your answer.');
  label('incoming-label','Host offer');label('signal-action',which==='host'?'Generate offer':'Generate answer');
@@ -105,29 +121,34 @@ $('restart-link').onclick=()=>connection(signalStage.startsWith('host')?'host':'
 $('host').onclick=()=>connection('host');$('join').onclick=()=>connection('guest');$('back').onclick=()=>menu();
 $('training').onclick=()=>{audio.unlock();startMatch('training');};
 $('signal-action').onclick=async()=>{
- const button=$('signal-action');button.disabled=true;const stage=signalStage;let p;
+ const button=$('signal-action');if(button.disabled)return;button.disabled=true;const stage=signalStage;let p,attempt=signalAttempt;
  try{
   label('connection-status','DISCOVERING ICE ROUTES…');$('ice-mode').disabled=true;
   if(stage==='host-offer'){
-   p=createPeer('host');const code=await p.offer();if(peer!==p||mode!=='connect')return;
+   linkFailed=false;clearPeer();attempt=signalAttempt;p=createPeer('host');const code=await p.offer();if(peer!==p||mode!=='connect')return;
    $('outgoing').value=code;show('outgoing-group',true);label('outgoing-label','Your offer · send to opponent');
    show('incoming-group',true);label('incoming-label','Opponent answer');label('signal-action','Connect');
    label('connect-info','Send the offer. Paste the answer you receive, then connect.');
-   label('connection-status','OFFER READY · '+describeGather(p.gatherInfo));show('ice-settings',false);show('restart-link',true);signalStage='host-accept';
+   signalStage='host-accept';show('ice-settings',false);show('restart-link',true);
+   if(linkFailed)showLinkFailure('ICE CHECK FAILED');else label('connection-status','OFFER READY · '+describeGather(p.gatherInfo));
   }else if(stage==='guest-answer'){
-   p=createPeer('guest');const code=await p.answer($('incoming').value);if(peer!==p||mode!=='connect')return;
+   linkFailed=false;clearPeer();attempt=signalAttempt;p=createPeer('guest');const code=await p.answer($('incoming').value);if(peer!==p||mode!=='connect')return;
    $('outgoing').value=code;show('outgoing-group',true);label('outgoing-label','Your answer · send to host');
-   show('incoming-group',false);show('signal-action',false);signalStage='guest-wait';
-   label('connect-info','Send your answer to the host. The duel starts when they connect.');
-   label('connection-status','ANSWER READY · '+describeGather(p.gatherInfo));show('ice-settings',false);show('restart-link',true);
+   show('incoming-group',true);$('incoming').readOnly=true;show('signal-action',false);signalStage='guest-wait';
+   label('connect-info','Copy your answer and send it to the host. Keep this tab open while the host applies it.');
+   show('ice-settings',false);show('restart-link',true);
+   if(linkFailed)showLinkFailure('ICE CHECK FAILED');else label('connection-status','ANSWER READY / WAITING FOR HOST · '+describeGather(p.gatherInfo));
   }else if(stage==='host-accept'){
-   p=peer;await p.accept($('incoming').value);if(peer!==p||mode!=='connect')return;
-   label('connection-status','NEGOTIATING DIRECT LINK…');signalStage='host-wait';show('signal-action',false);
-   linkTimer=setTimeout(()=>{if(mode==='connect'&&peer===p){connection('host');label('connection-status','Link timed out. Try another network or configure TURN, then exchange fresh codes.');}},45000);
+   p=peer;if(!p)throw Error('Connection closed. Start a fresh exchange.');await p.accept($('incoming').value);if(peer!==p||mode!=='connect')return;
+   signalStage='host-wait';$('incoming').readOnly=true;show('signal-action',false);
+   if(linkFailed)showLinkFailure('ICE CHECK FAILED');else{
+    label('connection-status','NEGOTIATING DIRECT LINK…');
+    linkTimer=setTimeout(()=>{if(mode==='connect'&&peer===p)showLinkFailure('LINK NOT ESTABLISHED AFTER 45S');},45000);
+   }
   }
  }catch(e){
-  if(mode==='connect'&&(!p||peer===p)){label('connection-status',e.message||'Connection failed.');if(stage!=='host-accept')clearPeer();}
- }finally{if(mode==='connect'){button.disabled=false;$('ice-mode').disabled=false;}}
+  if(mode==='connect'&&attempt===signalAttempt&&(!p||peer===p)){label('connection-status',e.message||'Connection failed.');if(stage!=='host-accept'){clearPeer();attempt=signalAttempt;}}
+ }finally{if(mode==='connect'&&attempt===signalAttempt){button.disabled=false;$('ice-mode').disabled=false;}}
 };
 $('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText($('outgoing').value);notice('Connection code copied.');}

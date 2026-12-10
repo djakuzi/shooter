@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 — Preserve signaling codes
+- Pending ICE failure and host watchdog no longer reset the lobby; generated codes remain visible and copyable.
+- Guest waiting state, candidate-count diagnostics, explicit fresh exchange with new peer credentials.
+- Regression coverage for pending vs established failure, simulated watchdog, delayed native answer and retry. Protocol v3 unchanged.
+
 ## 0.3.1 — ICE discovery hotfix
 - Preserve collected ICE candidates on timeout, with partial/host-only diagnostics; reject genuinely empty candidate sets.
 - Dual STUN providers, explicit LAN mode and optional user-supplied TURN with relay-only policy.

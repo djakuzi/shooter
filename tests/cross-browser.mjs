@@ -20,6 +20,7 @@ try{
  }
  const offer=await a.evaluate(()=>window.peer.offer());
  const answer=await b.evaluate(code=>window.peer.answer(code),offer);
+ await new Promise(r=>setTimeout(r,2000));assert.equal(await b.evaluate(()=>window.peer.closed),false);
  await a.evaluate(code=>window.peer.accept(code),answer);
  await Promise.all([a,b].map(p=>p.waitForFunction(()=>window.linkOpen,{},{timeout:30000})));
  await b.evaluate(async()=>{const {idle}=await import('/game/src/rules.js');window.testInput={...idle(),seq:42,jump:true,pulse:true,ready:true};});

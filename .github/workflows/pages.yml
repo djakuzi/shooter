@@ -22,7 +22,7 @@ jobs:
       - name: Archive playable static distribution
         uses: actions/upload-artifact@v4
         with:
-          name: dead-relay-v0.3.1
+          name: dead-relay-v0.3.2
           path: |
             dist/
             scripts/serve.mjs

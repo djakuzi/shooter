@@ -10,7 +10,7 @@
 <canvas id="arena" aria-label="3D arena" tabindex="-1"></canvas>
 <div id="boot" class="boot"><span class="mark">///</span> ESTABLISHING SIGNAL<span id="boot-detail">Loading arena runtime</span></div>
 <main id="menu" class="menu" hidden>
- <header class="masthead"><span class="mark">///</span> FIELD SYSTEMS <span class="edition">DR–09 / V.03.1</span></header>
+ <header class="masthead"><span class="mark">///</span> FIELD SYSTEMS <span class="edition">DR–09 / V.03.2</span></header>
  <section class="dossier">
   <p class="eyebrow"><span class="status-dot"></span> TRANSMISSION STATION 09 · NIGHT SHIFT</p>
   <h1>DEAD<br><i>RELAY</i><span>.</span></h1>
@@ -39,8 +39,9 @@
    <label for="ice-mode">Connection mode</label><select id="ice-mode"><option value="auto">AUTO / INTERNET (STUN)</option><option value="lan">LAN / SAME NETWORK</option><option value="turn">TURN / OWN RELAY</option></select>
    <div id="turn-fields" hidden><label for="turn-url">TURN URL</label><input id="turn-url" placeholder="turns:relay.example:443?transport=tcp" autocomplete="off" spellcheck="false"><label for="turn-user">Temporary username</label><input id="turn-user" autocomplete="off" spellcheck="false"><label for="turn-secret">Temporary credential</label><input id="turn-secret" type="password" autocomplete="off"><p class="small">Use your own trusted TURN service. Credentials stay in this session and are not included in the connection code.</p></div>
   </details>
-  <button id="signal-action" class="primary">Generate code</button><button id="restart-link" class="secondary" hidden>Restart connection</button>
+  <button id="signal-action" class="primary">Generate code</button><button id="restart-link" class="secondary" hidden>Start fresh exchange</button>
   <p id="connection-status" class="signal-status" role="status"></p>
+  <p id="ice-diagnostics" class="ice-diagnostics" hidden></p>
   <p class="small">Share codes privately. AUTO tries public STUN. LAN skips STUN. Restrictive networks may need your own TURN relay.</p>
  </div>
 </section>
