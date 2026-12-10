@@ -1,0 +1,24 @@
+{
+  "name": "dead-relay-local",
+  "description": "Local Dead Relay skills.",
+  "owner": {
+    "name": "djakuzi"
+  },
+  "plugins": [
+    {
+      "name": "dead-relay-client",
+      "source": "./client",
+      "description": "Desktop UI/UX and direct WebRTC session skills."
+    },
+    {
+      "name": "dead-relay-engine",
+      "source": "./engine",
+      "description": "Geometry and procedural Babylon rendering skills."
+    },
+    {
+      "name": "dead-relay-game",
+      "source": "./game",
+      "description": "Duel rules, bot and simulation skills."
+    }
+  ]
+}

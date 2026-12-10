@@ -1,0 +1,9 @@
+{
+  "name": "dead-relay-engine",
+  "displayName": "Dead Relay Engine Skills",
+  "version": "0.1.0",
+  "description": "Geometry and procedural Babylon rendering skills.",
+  "author": {
+    "name": "djakuzi"
+  }
+}

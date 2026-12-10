@@ -1,0 +1,44 @@
+{
+  "name": "dead-relay-local",
+  "interface": {
+    "displayName": "Dead Relay"
+  },
+  "plugins": [
+    {
+      "name": "dead-relay-client",
+      "source": {
+        "source": "local",
+        "path": "./.ai-core/client"
+      },
+      "policy": {
+        "installation": "INSTALLED_BY_DEFAULT",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "dead-relay-engine",
+      "source": {
+        "source": "local",
+        "path": "./.ai-core/engine"
+      },
+      "policy": {
+        "installation": "INSTALLED_BY_DEFAULT",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "dead-relay-game",
+      "source": {
+        "source": "local",
+        "path": "./.ai-core/game"
+      },
+      "policy": {
+        "installation": "INSTALLED_BY_DEFAULT",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

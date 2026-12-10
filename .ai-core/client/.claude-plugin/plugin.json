@@ -1,0 +1,9 @@
+{
+  "name": "dead-relay-client",
+  "displayName": "Dead Relay Client Skills",
+  "version": "0.1.0",
+  "description": "Desktop UI/UX and direct WebRTC session skills.",
+  "author": {
+    "name": "djakuzi"
+  }
+}
