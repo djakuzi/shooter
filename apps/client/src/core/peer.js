@@ -9,7 +9,7 @@ export class Peer{
    onStatus(state);
    if(state==='failed'||state==='closed')this.close('Connection lost.');
   };
-  this.pc.ondatachannel=e=>{const key=e.channel.label==='dead-relay-control-v2'?'control':e.channel.label==='dead-relay-state-v2'?'state':null;if(key&&!this.channels[key])this.bind(e.channel,key);else e.channel.close();};
+  this.pc.ondatachannel=e=>{const key=e.channel.label==='dead-relay-control-v3'?'control':e.channel.label==='dead-relay-state-v3'?'state':null;if(key&&!this.channels[key])this.bind(e.channel,key);else e.channel.close();};
  }
  bind(channel,key){
   this.channels[key]=channel;
@@ -30,8 +30,8 @@ export class Peer{
   });
  }
  async offer(){
-  this.bind(this.pc.createDataChannel('dead-relay-control-v2',{ordered:true}),'control');
-  this.bind(this.pc.createDataChannel('dead-relay-state-v2',{ordered:false,maxRetransmits:0}),'state');
+  this.bind(this.pc.createDataChannel('dead-relay-control-v3',{ordered:true}),'control');
+  this.bind(this.pc.createDataChannel('dead-relay-state-v3',{ordered:false,maxRetransmits:0}),'state');
   await this.pc.setLocalDescription(await this.pc.createOffer());await this.gather();
   return packSignal(this.pc.localDescription);
  }

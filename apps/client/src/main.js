@@ -73,7 +73,7 @@ function createPeer(which){
   onClose:reason=>{if(peer===p)menu(reason);},
   onMessage:m=>{
    if(peer!==p)return;
-   if(mode==='host'&&m.type==='input'&&(!remoteInput||m.data.seq>=remoteInput.seq)){remoteInput=m.data;remoteAt=performance.now();}
+   if(mode==='host'&&m.type==='input'&&m.data.epoch===state?.epoch&&(!remoteInput||m.data.seq>=remoteInput.seq)){remoteInput=m.data;remoteAt=performance.now();}
    if(mode==='host'&&m.type==='rematch'&&state?.phase==='finished')resetMatch();
    if(mode==='guest'&&m.type==='state'){
     if(state&&m.data.epoch<state.epoch)return;
@@ -167,7 +167,7 @@ function syncAim(){
 function tick(dt){
  if(!state||!['host','guest','training'].includes(mode))return;
  syncAim();input.seq++;
- const current={...input.read(),ready:input.locked};
+ const current={...input.read(),ready:input.locked,epoch:state.epoch,viewTick:mode==='guest'?prediction.viewTick:-1};
  const t=performance.now()/1000;
  if(mode==='host'||mode==='training'){
   if(!started&&input.locked&&(mode==='training'||(remoteInput?.ready&&performance.now()-remoteAt<650)))started=true;
