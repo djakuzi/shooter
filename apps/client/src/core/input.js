@@ -2,10 +2,11 @@ import {angle,clamp} from '../../../../engine/src/geometry.js';
 import {idle} from '../../../../game/src/rules.js';
 export class Input{
  constructor(canvas){
-  this.canvas=canvas;this.keys=new Set();this.yaw=0;this.pitch=0;this.sensitivity=.0022;this.fire=false;this.lockedAt=0;this.aim=false;this.seq=0;this.loadout='carbine';
+  this.canvas=canvas;this.keys=new Set();this.yaw=0;this.pitch=0;this.sensitivity=.0022;this.fire=false;this.lockedAt=0;this.aim=false;this.seq=0;this.loadout='carbine';this.edges={};
   this.abort=new AbortController();const options={signal:this.abort.signal};
   document.addEventListener('keydown',e=>{
    if(!this.locked)return;
+   if(!e.repeat&&['Space','KeyQ','Digit1','Digit2'].includes(e.code))this.edges[e.code]=performance.now()+180;
    if(['KeyW','KeyA','KeyS','KeyD','KeyR','ShiftLeft','ShiftRight','Space','ControlLeft','ControlRight','KeyQ','Digit1','Digit2'].includes(e.code)){e.preventDefault();this.keys.add(e.code);}
   },options);
   document.addEventListener('keyup',e=>this.keys.delete(e.code),options);
@@ -22,14 +23,14 @@ export class Input{
   document.addEventListener('visibilitychange',()=>{if(document.hidden)this.clear();},options);
  }
  get locked(){return document.pointerLockElement===this.canvas;}
- clear(){this.keys.clear();this.fire=false;this.aim=false;}
+ clear(){this.keys.clear();this.edges={};this.fire=false;this.aim=false;}
  setAim(yaw,pitch=0){this.yaw=yaw;this.pitch=pitch;this.clear();}
  request(){return this.canvas.requestPointerLock();}
  release(){if(this.locked)document.exitPointerLock();this.clear();}
  read(){
   const v={...idle(this.yaw,this.pitch),loadout:this.loadout,seq:this.seq};if(!this.locked)return v;
-  const k=this.keys;
-  return {...v,moveX:Number(k.has('KeyD'))-Number(k.has('KeyA')),moveZ:Number(k.has('KeyW'))-Number(k.has('KeyS')),sprint:k.has('ShiftLeft')||k.has('ShiftRight'),reload:k.has('KeyR'),fire:this.fire,jump:k.has('Space'),crouch:k.has('ControlLeft')||k.has('ControlRight'),aim:this.aim,pulse:k.has('KeyQ'),slot:k.has('Digit2')?2:k.has('Digit1')?1:0};
+  const k=this.keys,held=key=>k.has(key)||(this.edges[key]||0)>performance.now();
+  return {...v,moveX:Number(k.has('KeyD'))-Number(k.has('KeyA')),moveZ:Number(k.has('KeyW'))-Number(k.has('KeyS')),sprint:k.has('ShiftLeft')||k.has('ShiftRight'),reload:k.has('KeyR'),fire:this.fire,jump:held('Space'),crouch:k.has('ControlLeft')||k.has('ControlRight'),aim:this.aim,pulse:held('KeyQ'),slot:held('Digit2')?2:held('Digit1')?1:0};
  }
  dispose(){this.release();this.abort.abort();}
 }

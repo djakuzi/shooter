@@ -142,6 +142,7 @@ function updateHud(s,t){
  label('hp',p.hp);$('health-bar').style.width=p.hp+'%';label('ammo',String(p.ammo).padStart(2,'0'));
  const w=weaponOf(p);label('weapon-name',w.name);label('mag-size',' / '+String(w.mag).padStart(2,'0'));
  for(let i=0;i<12;i++){const pip=$('ammo-pips').children[i];pip.hidden=i>=w.mag;pip.classList.toggle('loaded',i<p.ammo);}
+ label('heading',['N','NE','E','SE','S','SW','W','NW'][((Math.round(input.yaw/(Math.PI/4))+8)%8)]+' / '+String(Math.round((input.yaw*180/Math.PI+360)%360)).padStart(3,'0')+'°');
  label('pulse-status',t<pulseUntil?pulseText:p.pulse>0?'PULSE / '+Math.ceil(p.pulse)+'S':'Q / PULSE READY');
  $('pulse-status').classList.toggle('active',t<pulseUntil);
  label('reload-status',p.reload>0?'RELOADING':p.ammo===0?'EMPTY / R':'READY');

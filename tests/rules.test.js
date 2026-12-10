@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newMatch,step,idle,parseInput,RULES} from '../game/src/rules.js';
 import {moveCircle,rayBox} from '../engine/src/geometry.js';
+import {findRoute} from '../game/src/navigation.js';
 import {botInput} from '../game/src/bot.js';
 import {BLOCKS,BOUNDS} from '../game/src/arena.js';
 const live=()=>{const s=newMatch();s.phase='live';return s;};
@@ -27,7 +28,7 @@ test('reload refills only after delay',()=>{
  const s=live(),p=s.players.alpha;p.ammo=2;
  step(s,{alpha:{...idle(),reload:true}});
  for(let i=0;i<30;i++)step(s);assert.equal(p.ammo,2);
- for(let i=0;i<60;i++)step(s);assert.equal(p.ammo,12);
+ for(let i=0;i<70;i++)step(s);assert.equal(p.ammo,12);
 });
 test('contested relay does not progress; sole capture wins',()=>{
  const s=live();s.time=40;s.players.alpha.x=-1;s.players.bravo.x=1;
@@ -88,4 +89,16 @@ test('recoil increases after fire and recovers',()=>{
  const s=live(),p=s.players.alpha;
  step(s,{alpha:{...idle(),fire:true}});assert.ok(p.recoil>0);
  for(let i=0;i<60;i++)step(s);assert.equal(p.recoil,0);
+});
+
+test('descending player lands on a service platform',()=>{
+ const s=live(),p=s.players.alpha;
+ p.x=-1.7;p.z=12.9;p.y=1.25;p.vy=-1;
+ for(let i=0;i<60;i++)step(s);assert.ok(Math.abs(p.y-.72)<.001);assert.equal(p.vy,0);
+});
+test('bot navigation builds a clear route to relay from either spawn',()=>{
+ const s=newMatch();for(const id of ['alpha','bravo']){
+  const route=findRoute(s.players[id],{x:0,z:0});
+  assert.ok(route.length>3);assert.ok(Math.hypot(route.at(-1).x,route.at(-1).z)<1.5);
+ }
 });

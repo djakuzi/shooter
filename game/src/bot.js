@@ -1,26 +1,31 @@
 import {angle,wallDistance,direction} from '../../engine/src/geometry.js';
-import {BLOCKS} from './arena.js';
+import {BLOCKS,RELAY} from './arena.js';
 import {eye} from './movement.js';
-import {idle,RULES} from './rules.js';
+import {idle} from './rules.js';
+import {findRoute} from './navigation.js';
+const memory=new WeakMap();
 export function botInput(s,id='bravo'){
  const p=s.players[id],enemy=s.players[id==='bravo'?'alpha':'bravo'];
+ if(s.phase!=='live'){memory.delete(s);return idle(p.yaw);}
+ let ai=memory.get(s);
+ if(!ai||ai.round!==s.round){ai={round:s.round,path:[],lastRoute:-100,lastSeen:null,visibleTicks:0,yaw:p.yaw,pitch:0};memory.set(s,ai);}
  const dx=enemy.x-p.x,dz=enemy.z-p.z,dist=Math.hypot(dx,dz);
- const aim=Math.atan2(dx,dz),pitch=Math.atan2(eye(enemy)-eye(p),Math.max(1,dist))-.04+Math.sin(s.tick*.045)*.055;
- const visible=wallDistance([p.x,eye(p),p.z],direction(aim,pitch),BLOCKS)>dist-.45;
- if(s.phase!=='live')return idle(p.yaw);
- const yaw=angle(aim+Math.sin(s.tick*.028)*.045);
- const out={...idle(yaw,pitch),reload:p.ammo===0,fire:visible&&dist<27&&Math.sin(s.tick*.013)>-.15,aim:visible&&dist>10,pulse:!visible&&s.tick%840===0};
- let tx,tz;
- if(visible){tx=enemy.x;tz=enemy.z;out.moveZ=dist>12?.7:dist<6?-.7:0;out.moveX=Math.sin(s.tick*.024)>.0?.65:-.65;return out;}
- // Head for the relay via alternating clear side lanes when blocked.
- tx=0;tz=0;
- if(Math.abs(p.x)>10){tx=Math.sign(p.x)*10;tz=0;}
- const desired=Math.atan2(tx-p.x,tz-p.z);
- let route=desired;
- for(const off of [0,.6,-.6,1.2,-1.2,1.9,-1.9,Math.PI]){
-  const cand=desired+off;
-  if(wallDistance([p.x,.7,p.z],direction(cand),BLOCKS)>2.0){route=cand;break;}
+ const bearing=Math.atan2(dx,dz),pitch=Math.atan2(eye(enemy)-eye(p),Math.max(1,dist));
+ const visible=wallDistance([p.x,eye(p),p.z],direction(bearing,pitch),BLOCKS)>dist-.42;
+ if(visible){ai.visibleTicks++;ai.lastSeen={x:enemy.x,z:enemy.z,tick:s.tick};}else ai.visibleTicks=0;
+ const goal=visible?{x:enemy.x,z:enemy.z}:s.time>48&&ai.lastSeen&&s.tick-ai.lastSeen.tick<180?ai.lastSeen:RELAY;
+ if(s.tick-ai.lastRoute>30||!ai.path.length){ai.path=findRoute(p,goal);ai.lastRoute=s.tick;}
+ while(ai.path.length&&Math.hypot(ai.path[0].x-p.x,ai.path[0].z-p.z)<.75)ai.path.shift();
+ const route=ai.path[0]||goal,routeYaw=Math.atan2(route.x-p.x,route.z-p.z);
+ const desired=visible?bearing+Math.sin(s.tick*.039)*.035:routeYaw;
+ ai.yaw=angle(ai.yaw+Math.max(-.10,Math.min(.10,angle(desired-ai.yaw))));
+ ai.pitch+=( (visible?pitch-.055+Math.sin(s.tick*.052)*.04:0)-ai.pitch)*.13;
+ const aligned=Math.abs(angle(bearing-ai.yaw))<.09;
+ const out={...idle(ai.yaw,ai.pitch),reload:p.ammo===0||(!visible&&p.ammo<4),fire:visible&&aligned&&ai.visibleTicks>12&&dist<27&&Math.sin(s.tick*.012)>-.18,aim:visible&&dist>10,pulse:!visible&&s.tick%840===0};
+ if(visible){
+  out.moveZ=dist>12?.7:dist<6?-.65:0;out.moveX=Math.sin(s.tick*.024)>0?.6:-.6;
+ }else if(Math.hypot(goal.x-p.x,goal.z-p.z)>.65){
+  out.moveZ=Math.cos(routeYaw-ai.yaw);out.moveX=Math.sin(routeYaw-ai.yaw);
  }
- out.moveZ=Math.cos(route-yaw);out.moveX=Math.sin(route-yaw);
  return out;
 }

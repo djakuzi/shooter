@@ -7,4 +7,4 @@
 5. HUD, loadout, ADS feedback, settings, audio and bot improvements.
 6. Verify headless rules, Chromium smoke, screenshots; fix regressions, PR, release and Pages.
 
-Deferred until independent playtests or asset production: fully rigged GLB models, high-detail new map with larger vertical routes, sliding, accurate hit rewind, real-device/cross-network performance and balance, Firefox if unavailable. No claim of 60fps without hardware benchmark.
+Deferred until independent playtests or asset production: fully rigged GLB models, high-detail new map with more extensive vertical routes, sliding, accurate hit rewind, real-device/cross-network performance and balance, Firefox if unavailable. No claim of 60fps without hardware benchmark.

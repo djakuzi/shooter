@@ -12,4 +12,4 @@ Before matchmaking choose M-09 carbine or Breaker shotgun; both have Signal-7 pi
 
 Pulse has a 14s cooldown and 20m range. Returns one of eight coarse world-space sectors or NO CONTACT, never an exact outline; opponent receives warning. Both players are trusted peers, so full snapshots are not an anti-cheat information boundary.
 
-Map: same 44 x 34m footprint, symmetric spawn protection, central and side routes; two low service platforms and approach steps. Training bot uses same movement and combat rules. Initial countdown waits for both operators to capture the mouse. Training pauses with released pointer. No claims of competitive balance without player testing.
+Map: same 44 x 34m footprint, symmetric spawn protection, central and side routes; two mirrored stepped service-platform routes up to 1.4m. Training bot uses the same movement and combat rules, grid navigation, limited line-of-sight memory and reaction delay. Initial countdown waits for both operators to capture the mouse. Training pauses with released pointer. No claims of competitive balance without player testing.
